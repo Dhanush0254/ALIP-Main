@@ -1,0 +1,748 @@
+{
+ "measured_on": "2026-12-01",
+ "llm": "disabled (no API key): offline engines measured",
+ "syllabus": {
+  "fixtures": [
+   {
+    "fixture": "jntu_unit_roman_colon_lists",
+    "format": "txt",
+    "units_gold": 5,
+    "units_found": 5,
+    "unit_titles_correct": 5,
+    "item_precision": 1.0,
+    "item_recall": 1.0,
+    "item_f1": 1.0,
+    "hierarchy_pairs": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "gold": 32
+    },
+    "warnings": [],
+    "parse_ms": 2.97,
+    "v1_unit_headings_recognised": 0,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "fixture": "unit_title_next_line_hours",
+    "format": "txt",
+    "units_gold": 5,
+    "units_found": 5,
+    "unit_titles_correct": 5,
+    "item_precision": 1.0,
+    "item_recall": 1.0,
+    "item_f1": 1.0,
+    "hierarchy_pairs": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "gold": 0
+    },
+    "warnings": [],
+    "parse_ms": 0.43,
+    "v1_unit_headings_recognised": 0,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "fixture": "module_numbering_semicolons",
+    "format": "txt",
+    "units_gold": 4,
+    "units_found": 4,
+    "unit_titles_correct": 4,
+    "item_precision": 1.0,
+    "item_recall": 1.0,
+    "item_f1": 1.0,
+    "hierarchy_pairs": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "gold": 0
+    },
+    "warnings": [],
+    "parse_ms": 0.35,
+    "v1_unit_headings_recognised": 0,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "fixture": "chapter_bullets",
+    "format": "txt",
+    "units_gold": 3,
+    "units_found": 3,
+    "unit_titles_correct": 3,
+    "item_precision": 1.0,
+    "item_recall": 1.0,
+    "item_f1": 1.0,
+    "hierarchy_pairs": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "gold": 0
+    },
+    "warnings": [],
+    "parse_ms": 0.21,
+    "v1_unit_headings_recognised": 3,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "fixture": "unit_arabic_dash_inline",
+    "format": "txt",
+    "units_gold": 5,
+    "units_found": 5,
+    "unit_titles_correct": 5,
+    "item_precision": 1.0,
+    "item_recall": 1.0,
+    "item_f1": 1.0,
+    "hierarchy_pairs": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "gold": 0
+    },
+    "warnings": [],
+    "parse_ms": 0.43,
+    "v1_unit_headings_recognised": 5,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "fixture": "multi_course_file",
+    "format": "txt",
+    "units_gold": 3,
+    "units_found": 3,
+    "unit_titles_correct": 3,
+    "item_precision": 1.0,
+    "item_recall": 1.0,
+    "item_f1": 1.0,
+    "hierarchy_pairs": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "gold": 9
+    },
+    "warnings": [
+     "This file seems to contain 2 courses. The section that matches this subject was used."
+    ],
+    "parse_ms": 0.26,
+    "v1_unit_headings_recognised": 0,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "fixture": "no_unit_headings",
+    "format": "txt",
+    "units_gold": 1,
+    "units_found": 1,
+    "unit_titles_correct": 1,
+    "item_precision": 0.8889,
+    "item_recall": 0.8889,
+    "item_f1": 0.8889,
+    "hierarchy_pairs": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "gold": 0
+    },
+    "warnings": [
+     "No 'Unit' or 'Module' headings were found, so all topics were placed in one unit. Split them into units on the review screen."
+    ],
+    "parse_ms": 0.13,
+    "v1_unit_headings_recognised": 0,
+    "missed": [
+     "data types"
+    ],
+    "extra": [
+     "python programming data types"
+    ]
+   },
+   {
+    "fixture": "docx_unit_roman",
+    "format": "docx",
+    "units_gold": 5,
+    "units_found": 5,
+    "unit_titles_correct": 5,
+    "item_precision": 1.0,
+    "item_recall": 1.0,
+    "item_f1": 1.0,
+    "hierarchy_pairs": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "gold": 17
+    },
+    "warnings": [],
+    "parse_ms": 0.34,
+    "v1_unit_headings_recognised": 0,
+    "missed": [],
+    "extra": []
+   }
+  ],
+  "summary": {
+   "fixtures": 8,
+   "units_gold": 31,
+   "fixtures_with_exact_unit_count": 8,
+   "unit_titles_correct": 31,
+   "items_micro": {
+    "precision": 0.9933,
+    "recall": 0.9933,
+    "f1": 0.9933,
+    "gold": 149,
+    "predicted": 149
+   },
+   "hierarchy_micro": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "gold_pairs": 58
+   },
+   "v1_unit_headings_recognised": 8,
+   "median_parse_ms": 0.34
+  }
+ },
+ "timetable": {
+  "cases": [
+   {
+    "case": "docx_grid_legend",
+    "format": "docx",
+    "method": "table",
+    "gold_entries": 30,
+    "predicted": 30,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "subjects_found": 7,
+    "legend_names_resolved": [
+     "Computer Networks",
+     "Data Structures",
+     "Data Structures Lab",
+     "Networks Lab",
+     "Operating Systems",
+     "Probability and Statistics",
+     "Professional Ethics"
+    ],
+    "semester_detected": {
+     "number": 2,
+     "academic_year": "2026-27",
+     "year": "II",
+     "name": "Semester 2 (2026-27)"
+    },
+    "warnings": [],
+    "parse_ms": 27.1,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "case": "text_pipes",
+    "format": "txt",
+    "method": "text",
+    "gold_entries": 30,
+    "predicted": 30,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "subjects_found": 7,
+    "legend_names_resolved": [],
+    "semester_detected": null,
+    "warnings": [],
+    "parse_ms": 0.3,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "case": "text_days_as_columns",
+    "format": "txt",
+    "method": "text",
+    "gold_entries": 30,
+    "predicted": 30,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "subjects_found": 7,
+    "legend_names_resolved": [],
+    "semester_detected": null,
+    "warnings": [],
+    "parse_ms": 0.3,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "case": "pdf_ruled_table",
+    "format": "pdf",
+    "method": "table",
+    "gold_entries": 30,
+    "predicted": 30,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "subjects_found": 7,
+    "legend_names_resolved": [],
+    "semester_detected": null,
+    "warnings": [],
+    "parse_ms": 1160.7,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "case": "png_image_ocr",
+    "format": "png",
+    "method": "ocr",
+    "gold_entries": 30,
+    "predicted": 30,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "subjects_found": 7,
+    "legend_names_resolved": [],
+    "semester_detected": null,
+    "warnings": [],
+    "parse_ms": 2686.9,
+    "missed": [],
+    "extra": []
+   },
+   {
+    "case": "docx_period_and_time_rows_merged_lab",
+    "format": "docx",
+    "method": "table",
+    "gold_entries": 25,
+    "predicted": 25,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "subjects_found": 7,
+    "legend_names_resolved": [],
+    "semester_detected": null,
+    "warnings": [],
+    "parse_ms": 22.8,
+    "missed": [],
+    "extra": []
+   }
+  ],
+  "summary": {
+   "cases": 6,
+   "gold_entries": 175,
+   "predicted": 175,
+   "correct": 175,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  }
+ },
+ "ingestion": {
+  "materials": 36,
+  "upload_and_process_ms": {
+   "median": 31.5,
+   "p95": 45.1
+  },
+  "chunks": 753,
+  "mean_chunk_words": 145.4
+ },
+ "scoped_retrieval": {
+  "questions": 72,
+  "evidence_intact_in_topic_chunks": 72,
+  "semester": {
+   "hit1": 0.4306,
+   "hit3": 0.7639,
+   "hit4": 0.7917,
+   "hit10": 0.9444,
+   "mrr10": 0.5996,
+   "by_type": {
+    "fact": {
+     "hit1": 0.6667,
+     "hit4": 0.8333
+    },
+    "definition": {
+     "hit1": 0.25,
+     "hit4": 0.7917
+    },
+    "reasoning": {
+     "hit1": 0.375,
+     "hit4": 0.75
+    }
+   }
+  },
+  "subject": {
+   "hit1": 0.4861,
+   "hit3": 0.8194,
+   "hit4": 0.8472,
+   "hit10": 0.9444,
+   "mrr10": 0.6447,
+   "by_type": {
+    "fact": {
+     "hit1": 0.7083,
+     "hit4": 0.9167
+    },
+    "definition": {
+     "hit1": 0.25,
+     "hit4": 0.8333
+    },
+    "reasoning": {
+     "hit1": 0.5,
+     "hit4": 0.7917
+    }
+   }
+  },
+  "topic": {
+   "hit1": 0.4167,
+   "hit3": 0.7361,
+   "hit4": 0.8194,
+   "hit10": 0.9583,
+   "mrr10": 0.5973,
+   "by_type": {
+    "fact": {
+     "hit1": 0.5,
+     "hit4": 0.9167
+    },
+    "definition": {
+     "hit1": 0.25,
+     "hit4": 0.8333
+    },
+    "reasoning": {
+     "hit1": 0.5,
+     "hit4": 0.7083
+    }
+   }
+  }
+ },
+ "tutor": {
+  "in_scope_questions": 72,
+  "in_scope_refused": 0,
+  "answer_key_in_answer_topic_page": 0.7083,
+  "answer_key_in_answer_subject_page": 0.7361,
+  "off_topic_questions": 12,
+  "off_topic_refused": 7,
+  "off_topic_refused_topic_page": 6,
+  "thresholds": {
+   "default": 0.1,
+   "own_topic_notes": 0.05,
+   "other_subjects": 0.15
+  },
+  "off_topic_detail": [
+   {
+    "question": "Who won the football World Cup in 2018?",
+    "refused_subject_page": false,
+    "refused_topic_page": false,
+    "widened": false
+   },
+   {
+    "question": "What is the capital city of Australia?",
+    "refused_subject_page": false,
+    "refused_topic_page": false,
+    "widened": true
+   },
+   {
+    "question": "How do I bake a chocolate cake?",
+    "refused_subject_page": true,
+    "refused_topic_page": true,
+    "widened": true
+   },
+   {
+    "question": "Who painted the Mona Lisa?",
+    "refused_subject_page": true,
+    "refused_topic_page": true,
+    "widened": true
+   },
+   {
+    "question": "What is the boiling point of water at sea level?",
+    "refused_subject_page": true,
+    "refused_topic_page": false,
+    "widened": true
+   },
+   {
+    "question": "When did the French Revolution begin?",
+    "refused_subject_page": false,
+    "refused_topic_page": false,
+    "widened": false
+   },
+   {
+    "question": "Who wrote the play Hamlet?",
+    "refused_subject_page": true,
+    "refused_topic_page": true,
+    "widened": true
+   },
+   {
+    "question": "How many players are in a cricket team?",
+    "refused_subject_page": false,
+    "refused_topic_page": false,
+    "widened": true
+   },
+   {
+    "question": "What is the tallest mountain in the world?",
+    "refused_subject_page": false,
+    "refused_topic_page": false,
+    "widened": true
+   },
+   {
+    "question": "Which planet is closest to the Sun?",
+    "refused_subject_page": true,
+    "refused_topic_page": true,
+    "widened": true
+   },
+   {
+    "question": "What are the symptoms of influenza?",
+    "refused_subject_page": true,
+    "refused_topic_page": true,
+    "widened": true
+   },
+   {
+    "question": "How does photosynthesis work in plants?",
+    "refused_subject_page": true,
+    "refused_topic_page": true,
+    "widened": true
+   }
+  ],
+  "threshold_sweep_subject_page": [
+   {
+    "tau": 0.04,
+    "in_scope_answerable": 1.0,
+    "off_topic_refused": 4
+   },
+   {
+    "tau": 0.06,
+    "in_scope_answerable": 1.0,
+    "off_topic_refused": 4
+   },
+   {
+    "tau": 0.08,
+    "in_scope_answerable": 0.9861,
+    "off_topic_refused": 8
+   },
+   {
+    "tau": 0.1,
+    "in_scope_answerable": 0.9861,
+    "off_topic_refused": 10
+   },
+   {
+    "tau": 0.12,
+    "in_scope_answerable": 0.9167,
+    "off_topic_refused": 12
+   },
+   {
+    "tau": 0.15,
+    "in_scope_answerable": 0.7361,
+    "off_topic_refused": 12
+   }
+  ],
+  "v1_off_topic_refused": 3
+ },
+ "lessons": {
+  "topics": 36,
+  "levels": [
+   "standard",
+   "simple",
+   "beginner",
+   "detailed",
+   "exam",
+   "examples"
+  ],
+  "lessons_built": 216,
+  "lessons_without_sections": 0,
+  "note_sentences_checked": 3619,
+  "note_sentences_found_verbatim_in_subject_notes": 3589,
+  "note_sentences_from_the_topic_own_notes": 3455,
+  "grounding_fidelity": 0.9917,
+  "mean_sections_by_level": {
+   "standard": 7.28,
+   "simple": 3,
+   "beginner": 5,
+   "detailed": 7.72,
+   "exam": 5.44,
+   "examples": 4.28
+  },
+  "lesson_ms_cold": {
+   "median": 22.5,
+   "p95": 28.9
+  },
+  "lesson_ms_cached": {
+   "median": 10.0,
+   "p95": 12.9
+  },
+  "resources": {
+   "summary": {
+    "mean_items": 6,
+    "topics_with_none": 0,
+    "build_ms": {
+     "median": 18.5,
+     "p95": 20.4
+    }
+   },
+   "key_concepts": {
+    "mean_items": 8,
+    "topics_with_none": 0,
+    "build_ms": {
+     "median": 25.2,
+     "p95": 37.3
+    }
+   },
+   "flashcards": {
+    "mean_items": 11.97,
+    "topics_with_none": 0,
+    "build_ms": {
+     "median": 21.0,
+     "p95": 26.5
+    }
+   },
+   "mcq": {
+    "mean_items": 6,
+    "topics_with_none": 0,
+    "build_ms": {
+     "median": 23.9,
+     "p95": 29.5
+    }
+   },
+   "short_answer": {
+    "mean_items": 0.81,
+    "topics_with_none": 7,
+    "build_ms": {
+     "median": 20.6,
+     "p95": 25.0
+    }
+   },
+   "revision_notes": {
+    "mean_items": 1,
+    "topics_with_none": 0,
+    "build_ms": {
+     "median": 23.2,
+     "p95": 25.7
+    }
+   }
+  },
+  "mcq_structurally_valid": "216/216"
+ },
+ "planner": {
+  "checks": {
+   "plans": 400,
+   "within_budget": 400,
+   "within_max_tasks": 400,
+   "per_subject_cap": 400,
+   "confused_first": 171,
+   "confused_cases": 171,
+   "exam_subject_first": 164,
+   "exam_cases": 164,
+   "empty_when_budget_zero": 52,
+   "zero_budget_cases": 52
+  },
+  "generate_ms": {
+   "median": 10.9,
+   "p95": 13.8
+  },
+  "revision_ladder_example": [
+   {
+    "rating": "good",
+    "reviewed_on": "2026-12-01",
+    "next_due": "2026-12-04",
+    "interval_days": 3
+   },
+   {
+    "rating": "good",
+    "reviewed_on": "2026-12-04",
+    "next_due": "2026-12-11",
+    "interval_days": 7
+   },
+   {
+    "rating": "easy",
+    "reviewed_on": "2026-12-11",
+    "next_due": "2027-01-10",
+    "interval_days": 30
+   },
+   {
+    "rating": "hard",
+    "reviewed_on": "2027-01-10",
+    "next_due": "2027-01-25",
+    "interval_days": 15
+   },
+   {
+    "rating": "again",
+    "reviewed_on": "2027-01-25",
+    "next_due": "2027-01-26",
+    "interval_days": 1
+   },
+   {
+    "rating": "good",
+    "reviewed_on": "2027-01-26",
+    "next_due": "2027-01-29",
+    "interval_days": 3
+   }
+  ]
+ },
+ "latency": {
+  "GET /api/dashboard": {
+   "median": 5.2,
+   "p95": 6.2
+  },
+  "GET /api/planner": {
+   "median": 3.6,
+   "p95": 4.7
+  },
+  "GET /api/subjects/{id}": {
+   "median": 5.8,
+   "p95": 7.6
+  },
+  "GET /api/topics/{id}": {
+   "median": 3.7,
+   "p95": 4.5
+  },
+  "GET /api/topics/{id}/lesson (cached)": {
+   "median": 15.2,
+   "p95": 28.4
+  },
+  "GET /api/topics/{id}/resources/flashcards (cached)": {
+   "median": 17.7,
+   "p95": 26.2
+  },
+  "POST /api/tutor/ask (topic)": {
+   "median": 22.6,
+   "p95": 31.8
+  },
+  "GET /api/revision": {
+   "median": 3.6,
+   "p95": 6.1
+  },
+  "GET /api/progress": {
+   "median": 7.9,
+   "p95": 9.8
+  },
+  "GET /api/materials?subject": {
+   "median": 3.6,
+   "p95": 4.3
+  }
+ },
+ "code": {
+  "backend_py_files": 20,
+  "backend_py_lines": 4990,
+  "frontend_ts_files": 75,
+  "frontend_ts_lines": 11950,
+  "test_files": 11,
+  "test_lines": 1240,
+  "tables": 23,
+  "table_names": [
+   "users",
+   "documents",
+   "chunks",
+   "queries",
+   "quiz_results",
+   "semesters",
+   "subjects",
+   "exams",
+   "timetable_entries",
+   "units",
+   "topics",
+   "processing_jobs",
+   "topic_progress",
+   "revision_schedule",
+   "learning_sessions",
+   "activity_events",
+   "study_preferences",
+   "study_plans",
+   "study_tasks",
+   "generated_resources",
+   "saved_notes",
+   "tutor_messages",
+   "assessment_attempts"
+  ],
+  "api_endpoints": 84
+ },
+ "runtime_s": 35.4
+}

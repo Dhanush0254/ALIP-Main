@@ -10,7 +10,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
 from config import Config
-import db as store
 from db import get_db, init_db, now
 from utils.text_extraction import extract_text, clean_text, chunk_text, extract_topics, allowed_file
 from utils.rag_engine import RAGEngine
@@ -28,7 +27,18 @@ _rag_cache = {}
 
 
 def get_engine_for_user(user_id):
-    records = store.get_user_chunks(user_id)
+    conn = get_db()
+    rows = conn.execute(
+        """SELECT c.text, c.chunk_index, d.id as doc_id, d.filename as doc_name
+           FROM chunks c JOIN documents d ON c.document_id = d.id
+           WHERE d.user_id = ?""",
+        (user_id,),
+    ).fetchall()
+    conn.close()
+    records = [
+        {"text": r["text"], "doc_id": r["doc_id"], "doc_name": r["doc_name"], "chunk_index": r["chunk_index"]}
+        for r in rows
+    ]
     engine = RAGEngine()
     engine.build_index(records)
     _rag_cache[user_id] = engine
@@ -268,12 +278,7 @@ def ask():
         question = request.form.get("question", "").strip()
         if question:
             engine = _rag_cache.get(session["user_id"]) or get_engine_for_user(session["user_id"])
-            answer, sources, _ = engine.generate_answer_with_provider(
-                question,
-                gemini_api_key=app.config.get("GEMINI_API_KEY") or None,
-                groq_api_key=app.config.get("GROQ_API_KEY") or None,
-                anthropic_api_key=app.config.get("ANTHROPIC_API_KEY") or None,
-            )
+            answer, sources = engine.generate_answer(question, api_key=app.config.get("ANTHROPIC_API_KEY") or None)
 
             conn = get_db()
             conn.execute(

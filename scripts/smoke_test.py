@@ -1,143 +1,89 @@
 """
-End-to-end smoke test for the JSON API (backend on port 8301 must be running).
+End-to-end smoke test of the ALIP academic workflow against a running backend (port 8301 by default).
 
     venv\\Scripts\\python.exe scripts\\smoke_test.py
 
-Covers: health, register, login, me, upload, documents, ask, history, quiz generate/submit,
-roadmap, dashboard, delete, logout. Uses only the standard library.
+Walks: register -> login -> semester -> timetable parse + import -> syllabus import -> topic notes upload ->
+processing -> topic page -> lesson -> resources -> practice -> tutor -> status -> exam -> plan -> revision ->
+dashboard -> progress -> cleanup. Creates a throwaway user and deletes its semester at the end.
 """
-import http.cookiejar
-import json
 import os
 import sys
 import time
-import urllib.error
-import urllib.request
 import uuid
+
+import httpx
 
 BASE = os.environ.get("API_BASE", "http://127.0.0.1:8301")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SAMPLE = os.path.join(ROOT, "sample_data", "sample_notes_data_structures.txt")
+SYLLABUS = os.path.join(ROOT, "sample_data", "sample_syllabus_dbms.txt")
+NOTES = os.path.join(ROOT, "sample_data", "sample_notes_data_structures.txt")
+TIMETABLE = b"""Day | 9:00-9:50 | 9:50-10:40 | 10:40-11:00 | 11:00-11:50 | 1:00-3:30
+Monday | CS3101 DBMS | Operating Systems | Break | Computer Networks | DBMS Lab
+Tuesday | Operating Systems | CS3101 DBMS | Break | Maths | OS Lab
+"""
+DB_NOTES = (b"A database management system (DBMS) is a collection of interrelated data and a set of programs to access "
+            b"those data. Data abstraction has three levels: physical level, logical level and view level. For example, a "
+            b"university database stores student records. A data model is a collection of conceptual tools for describing "
+            b"data, relationships and constraints.")
 
-jar = http.cookiejar.CookieJar()
-opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-failures = []
-
-
-def call(method, path, body=None, raw=None, headers=None):
-    data = raw
-    hdrs = dict(headers or {})
-    if body is not None:
-        data = json.dumps(body).encode()
-        hdrs["Content-Type"] = "application/json"
-    req = urllib.request.Request(BASE + path, data=data, method=method, headers=hdrs)
-    try:
-        with opener.open(req) as resp:
-            return resp.status, json.loads(resp.read() or b"null")
-    except urllib.error.HTTPError as e:
-        payload = e.read()
-        try:
-            return e.code, json.loads(payload)
-        except ValueError:
-            return e.code, payload.decode(errors="replace")
+steps = 0
 
 
-def multipart(fields, file_field, filename, content):
-    boundary = uuid.uuid4().hex
-    parts = []
-    for k, v in fields.items():
-        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-    parts.append(
-        f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
-        "Content-Type: application/octet-stream\r\n\r\n".encode() + content + b"\r\n"
-    )
-    parts.append(f"--{boundary}--\r\n".encode())
-    return b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={boundary}"}
-
-
-def check(name, ok, detail=""):
-    print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f"  -> {detail}" if detail and not ok else ""))
-    if not ok:
-        failures.append(name)
+def ok(r, expect=(200, 201)):
+    global steps
+    if r.status_code not in expect:
+        print(f"FAIL {r.request.method} {r.request.url.path} -> {r.status_code}: {r.text[:300]}")
+        sys.exit(1)
+    steps += 1
+    return r.json()
 
 
 def main():
-    user = f"smoke_{int(time.time())}"
-    pwd = "smoke-pass-1"
-
-    s, r = call("GET", "/api/health")
-    check("health", s == 200 and r.get("status") == "ok", r)
-
-    s, r = call("GET", "/api/dashboard")
-    check("protected route rejects anonymous (401)", s == 401, (s, r))
-
-    s, r = call("POST", "/api/auth/register", {"username": "", "password": ""})
-    check("register rejects empty fields (400)", s == 400, (s, r))
-    s, r = call("POST", "/api/auth/register", {"username": user, "password": pwd, "interests": "Data Structures"})
-    check("register", s == 201, (s, r))
-    s, r = call("POST", "/api/auth/register", {"username": user, "password": pwd})
-    check("register duplicate (409)", s == 409, (s, r))
-    s, r = call("POST", "/api/auth/login", {"username": user, "password": "wrong"})
-    check("login wrong password (401)", s == 401, (s, r))
-    s, r = call("POST", "/api/auth/login", {"username": user, "password": pwd})
-    check("login", s == 200 and r.get("username") == user, (s, r))
-    s, r = call("GET", "/api/auth/me")
-    check("me", s == 200 and r.get("username") == user, (s, r))
-
-    s, r = call("GET", "/api/dashboard")
-    check("dashboard empty", s == 200 and r["doc_count"] == 0 and r["performance"] == [], (s, r))
-
-    with open(SAMPLE, "rb") as f:
-        content = f.read()
-    raw, hdr = multipart({"subject": "Data Structures"}, "document", "sample_notes.txt", content)
-    s, r = call("POST", "/api/documents", raw=raw, headers=hdr)
-    check("upload txt", s == 201 and r["chunks_count"] > 0 and r["topics_count"] > 0, (s, r))
-    doc_id = r["document"]["id"] if s == 201 else None
-
-    raw, hdr = multipart({}, "document", "bad.exe", b"MZ")
-    s, r = call("POST", "/api/documents", raw=raw, headers=hdr)
-    check("upload rejects unsupported type (400)", s == 400, (s, r))
-
-    s, r = call("GET", "/api/documents")
-    check("documents list", s == 200 and len(r) == 1 and r[0]["topics"], (s, r))
-
-    s, r = call("POST", "/api/ask", {"question": ""})
-    check("ask rejects empty question (400)", s == 400, (s, r))
-    s, r = call("POST", "/api/ask", {"question": "What is the LIFO principle?"})
-    check("ask returns answer + sources", s == 200 and r["answer"] and r["sources"], (s, r))
-    s, r = call("GET", "/api/ask/history")
-    check("ask history", s == 200 and len(r) == 1, (s, r))
-
-    s, r = call("POST", "/api/quiz/submit", {"answers": []})
-    check("submit without quiz (409)", s == 409, (s, r))
-    s, r = call("POST", "/api/quiz/generate", {"doc_id": 999999})
-    check("quiz on unknown document (404)", s == 404, (s, r))
-    s, r = call("POST", "/api/quiz/generate", {"doc_id": doc_id})
-    check("quiz generate (answers hidden)", s == 200 and r["questions"] and "answer_index" not in r["questions"][0], (s, r))
-    n = len(r["questions"]) if s == 200 else 0
-    s, r = call("POST", "/api/quiz/submit", {"answers": [0] * n})
-    check("quiz submit", s == 200 and r["total"] == n and 0 <= r["score_pct"] <= 100, (s, r))
-
-    s, r = call("GET", "/api/roadmap")
-    check("roadmap", s == 200 and len(r) > 0 and r[0]["priority"] in ("High", "Medium", "Low"), (s, r))
-    s, r = call("GET", "/api/dashboard")
-    check("dashboard has data", s == 200 and r["doc_count"] == 1 and r["query_count"] == 1 and r["quiz_attempts"] == n, (s, r))
-
-    s, r = call("DELETE", f"/api/documents/{doc_id}")
-    check("delete document", s == 200, (s, r))
-    s, r = call("DELETE", f"/api/documents/{doc_id}")
-    check("delete again (404)", s == 404, (s, r))
-
-    s, r = call("POST", "/api/auth/logout")
-    check("logout", s == 200, (s, r))
-    s, r = call("GET", "/api/auth/me")
-    check("session cleared (me is null)", s == 200 and r is None, (s, r))
-
-    print()
-    if failures:
-        print(f"{len(failures)} check(s) failed: {', '.join(failures)}")
-        sys.exit(1)
-    print("All smoke checks passed.")
+    c = httpx.Client(base_url=BASE, timeout=120)
+    print("health:", ok(c.get("/api/health")))
+    name, pw = "smoke_" + uuid.uuid4().hex[:8], "Smoke#1234"
+    ok(c.post("/api/auth/register", json={"username": name, "password": pw, "display_name": "Smoke Test"}))
+    ok(c.post("/api/auth/login", json={"username": name, "password": pw}))
+    sem = ok(c.post("/api/semesters", json={"name": "Smoke Semester", "number": 5}))
+    draft = ok(c.post("/api/timetable/parse", files={"file": ("tt.txt", TIMETABLE, "text/plain")}))
+    assert draft["entries"], "timetable parser found no entries"
+    ok(c.post(f"/api/semesters/{sem['id']}/timetable/import", json={"subjects": draft["subjects"], "entries": draft["entries"]}))
+    subjects = ok(c.get(f"/api/semesters/{sem['id']}/subjects"))
+    dbms = next(s for s in subjects if "DBMS" in s["name"])
+    with open(SYLLABUS, "rb") as f:
+        syl = ok(c.post(f"/api/subjects/{dbms['id']}/syllabus", files={"file": ("syllabus.txt", f.read(), "text/plain")}))
+    detail = ok(c.post(f"/api/subjects/{dbms['id']}/structure/apply", json={"units": syl["units"], "mode": "replace"}))
+    topic = detail["units"][0]["topics"][0]
+    mats = ok(c.post("/api/materials", data={"topic_id": str(topic["id"])}, files=[("files", ("intro.txt", DB_NOTES, "text/plain"))]))
+    with open(NOTES, "rb") as f:
+        ok(c.post("/api/materials", data={"subject_id": str(dbms["id"])}, files=[("files", ("ds.txt", f.read(), "text/plain"))]))
+    for _ in range(60):
+        m = ok(c.get(f"/api/materials/{mats[0]['id']}"))
+        if m["status"] not in ("queued", "processing"):
+            break
+        time.sleep(0.5)
+    assert m["status"] == "ready", m
+    ok(c.post(f"/api/topics/{topic['id']}/open"))
+    lesson = ok(c.get(f"/api/topics/{topic['id']}/lesson", params={"level": "standard"}))
+    print("lesson:", lesson["generator"], lesson["grounding"], [s["key"] for s in lesson["sections"]])
+    for kind in ("summary", "flashcards", "mcq", "short_answer", "key_concepts", "revision_notes"):
+        ok(c.get(f"/api/topics/{topic['id']}/resources/{kind}"))
+    mcq = ok(c.get(f"/api/topics/{topic['id']}/resources/mcq"))
+    if mcq["questions"]:
+        ok(c.post(f"/api/topics/{topic['id']}/practice/submit", json={"answers": [0] * len(mcq["questions"])}))
+    ans = ok(c.post("/api/tutor/ask", json={"message": "How many levels of abstraction are there?", "topic_id": topic["id"]}))
+    print("tutor:", ans["grounding"], ans["content"][:120].replace("\n", " "))
+    ok(c.post(f"/api/topics/{topic['id']}/status", json={"status": "understood"}))
+    ok(c.post("/api/exams", json={"semester_id": sem["id"], "subject_id": dbms["id"], "title": "Mid-1", "exam_date": "2099-01-10"}))
+    plan = ok(c.get("/api/planner"))
+    print("plan:", [(t["title"], t["reason"]) for t in plan["tasks"]])
+    ok(c.get("/api/revision"))
+    ok(c.get("/api/dashboard"))
+    ok(c.get("/api/progress"))
+    ok(c.delete(f"/api/semesters/{sem['id']}"))
+    ok(c.post("/api/auth/logout"))
+    print(f"OK - {steps} API calls succeeded")
 
 
 if __name__ == "__main__":

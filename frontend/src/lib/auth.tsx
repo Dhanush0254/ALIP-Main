@@ -9,7 +9,7 @@ interface AuthValue {
   /** True only while the very first "who am I" check is in flight. */
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
-  register: (username: string, password: string, interests: string) => Promise<void>;
+  register: (username: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -38,13 +38,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data } = await api.post<LoginResponse>("/auth/login", { username, password });
       if (data.token) setAuthToken(data.token);
       dropUserData(qc);
-      qc.setQueryData<User>(keys.me, { id: data.id, username: data.username, interests: data.interests });
+      qc.setQueryData<User>(keys.me, {
+        id: data.id,
+        username: data.username,
+        display_name: data.display_name,
+        interests: data.interests,
+      });
     },
     [qc],
   );
 
-  const register = useCallback(async (username: string, password: string, interests: string) => {
-    await api.post("/auth/register", { username, password, interests });
+  const register = useCallback(async (username: string, password: string, displayName: string) => {
+    await api.post("/auth/register", { username, password, display_name: displayName });
   }, []);
 
   const logout = useCallback(async () => {

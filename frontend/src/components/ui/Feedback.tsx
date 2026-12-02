@@ -29,7 +29,7 @@ export function ProgressBar({
       className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-muted", className)}
     >
       <motion.div
-        className="absolute inset-y-0 left-0 rounded-full bg-grad-primary shadow-[0_0_12px_rgba(34,211,238,0.6)]"
+        className="absolute inset-y-0 left-0 rounded-full bg-primary"
         initial={false}
         animate={{ width: indeterminate ? "40%" : `${pct}%`, x: indeterminate ? ["-100%", "250%"] : 0 }}
         transition={indeterminate ? { duration: 1.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.5, ease: "easeOut" }}
@@ -46,7 +46,7 @@ export function CardsSkeleton({ count = 3, className }: { count?: number; classN
   return (
     <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", className)} role="status" aria-label="Loading">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="glass space-y-3 rounded-2xl p-5">
+        <div key={i} className="surface space-y-3 rounded-xl p-5">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-4 w-1/2" />
           <Skeleton className="h-20 w-full" />
@@ -61,8 +61,7 @@ export function FullPageLoader() {
     <div className="grid min-h-dvh place-items-center" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-4 text-muted-foreground">
         <div className="relative">
-          <div className="absolute inset-0 -m-3 animate-pulse rounded-full bg-grad-primary opacity-30 blur-xl" />
-          <LogoMark className="relative size-12" />
+          <LogoMark className="relative size-10 animate-pulse" />
         </div>
         <span className="text-sm">Loading your workspace…</span>
       </div>
@@ -98,16 +97,15 @@ export function EmptyState({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
       className={cn(
-        "relative flex flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl border border-dashed border-[var(--glass-border)] bg-[var(--glass)] px-6 py-12 text-center",
+        "relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border border-dashed border-[var(--line-strong)] bg-surface px-6 py-10 text-center",
         className,
       )}
     >
-      <div className="pointer-events-none absolute left-1/2 top-0 h-32 w-64 -translate-x-1/2 rounded-full bg-violet/20 blur-3xl" />
-      <div className="relative grid size-14 place-items-center rounded-2xl bg-grad-soft text-violet-ink ring-1 ring-[var(--glass-border)] [&_svg]:size-6">
+      <div className="relative grid size-11 place-items-center rounded-lg bg-primary-soft text-violet-ink [&_svg]:size-5">
         {icon}
       </div>
       <div className="relative space-y-1.5">
-        <h3 className="font-display text-lg font-semibold">{title}</h3>
+        <h3 className="text-base font-semibold">{title}</h3>
         {description && <p className="mx-auto max-w-md text-sm text-muted-foreground">{description}</p>}
       </div>
       {action && <div className="relative flex flex-wrap justify-center gap-2">{action}</div>}
@@ -133,7 +131,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center gap-3 rounded-2xl border border-danger/30 bg-danger/[0.06] px-6 py-10 text-center",
+        "flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/[0.05] px-6 py-8 text-center",
         className,
       )}
     >
@@ -141,7 +139,7 @@ export function ErrorState({
         <AlertTriangle className="size-6" />
       </div>
       <div className="space-y-1">
-        <h3 className="font-display font-semibold">{title}</h3>
+        <h3 className="font-semibold">{title}</h3>
         <p className="text-sm text-muted-foreground">{errorMessage(error)}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>

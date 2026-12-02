@@ -1,0 +1,28 @@
+III B.Tech I Semester
+Course Title: Database Management Systems
+Course Code: CS3101            L T P C  3 0 0 3
+
+Course Objectives:
+1. To understand the basic concepts and applications of database systems.
+2. To master the basics of SQL and construct queries using SQL.
+
+UNIT - I  (10 Hours)
+Introduction: Database system applications, Purpose of database systems, View of data, Data models, Database languages. Database design: Entity-Relationship model, Entities and entity sets, Relationships and relationship sets, Constraints, Keys.
+
+UNIT - II
+Relational Model
+Structure of relational databases, Database schema, Keys, Relational algebra (selection, projection, join), Tuple relational calculus.
+
+UNIT – III
+SQL: Basic structure, Set operations, Aggregate functions, Null values, Nested subqueries, Views, Triggers.
+
+UNIT - IV
+Normalization: Functional dependencies, 1NF, 2NF, 3NF, BCNF; Lossless decomposition; Dependency preservation.
+
+UNIT - V
+Transaction Management: ACID properties, Concurrency control, Lock-based protocols, Two-phase locking, Deadlock handling. Recovery: Log-based recovery, Checkpoints.
+
+Text Books:
+1. Database System Concepts, Silberschatz, Korth, Sudarshan, McGraw Hill.
+Course Outcomes:
+CO1: Explain database concepts.

@@ -1,213 +1,285 @@
 """Chapters 3 (Feasibility Study) and 4 (System Requirements and Analysis)."""
 
 from . import facts as F
-from .blocks import B, H1, H2, N, P, TAB
+from . import lit as L
+from .blocks import B, H1, H2, P, TAB
 
 
 def blocks():
     return chapter3() + chapter4()
 
 
+def _lat(key):
+    return F.LAT2[key]["median"]
+
+
+def _tt(case):
+    return next(r for r in F.TT_ROWS if r["case"] == case)
+
+
 def chapter3():
     E = F.ENV
-    api = F.API
-    sc = F.SCALE
-    ask_ms = api["ask"]["median_ms"]
+    le = F.LESSON
+    pdf = _tt("pdf_ruled_table")
+    png = _tt("png_image_ocr")
+    docx = _tt("docx_grid_legend")
     return [
         H1("CHAPTER 3: FEASIBILITY STUDY"),
-        P("A feasibility study asks whether the proposed system can be built, whether it is worth building and whether it can be used. This chapter answers the three questions for the "
-          "Adaptive Learning Intelligence Platform from what was built and measured, and adds a plan of the work. No monetary figures are given: the project had no budget line, "
-          "and an invented estimate would be decoration rather than evidence."),
+        P("A feasibility study asks whether the proposed system can be built, whether it is worth building and whether it can be used. This chapter answers "
+          "the three questions for the Adaptive Learning Intelligence Platform from what was built and measured, and adds a plan of the work. No monetary "
+          "figures are given: the project had no budget line, and an invented estimate would be decoration rather than evidence."),
 
         H2("3.1 Technical Feasibility"),
-        P("The technology is mature, free and runs on an ordinary desktop. The system was built, tested and measured on one machine: " + E["cpu"] + ", " + E["ram"] + " of memory, " + E["os"] +
-          ", with no graphics processor. The table lists each component with its measured version and the evidence that it is sufficient."),
+        P("The technology is mature, free and runs on an ordinary desktop. The system was built, tested and measured on one machine: " + E["cpu"] + ", "
+          + E["ram"] + " of memory, " + E["os"] + ", with no graphics processor. The table lists each component with its version and the evidence that it is "
+          "sufficient; all timings are medians from Chapter 8."),
         TAB("Technical feasibility by component", ["Component", "Technology (version used)", "Evidence that it is feasible"],
-            [["Document parsing", f"pypdf {E['pypdf']}, python-docx {E['python-docx']}", "PDF text layers, DOCX paragraphs and plain text are extracted; a corrupt PDF is reported without raising an error (unit tests)"],
-             ["Retrieval", f"scikit-learn {E['sklearn']}, numpy {E['numpy']}", f"TF-IDF index of {F.CORPUS['chunks']} chunks ({F.CORPUS['words']:,} words) is built in {sc[0]['index_build_ms']:.0f} ms and answers a query in {sc[0]['retrieve_ms_median']:.1f} ms (median)"],
-             ["Quiz and roadmap", "Python standard library, scikit-learn", f"A five-question quiz is generated in {F.QUIZ['gen_ms_median']:.1f} ms (median, in process); the roadmap rules are plain arithmetic"],
-             ["Serving API", f"FastAPI {E['fastapi']}, uvicorn {E['uvicorn']}, Flask {E['flask']}", f"/api/ask answers in {ask_ms:.1f} ms (median) over HTTP on localhost with {F.CORPUS['chunks']} chunks indexed"],
-             ["Storage", "SQLite (Python standard library)", "Five tables, no server process, foreign keys with cascading deletes"],
-             ["Web interface", f"React {E['react']}, Vite {E['vite']}, Tailwind {E['tailwind']}, Node {E['node']}", "Production build (type check and bundle) completes in 8.7 s; ten pages, each a separate lazy chunk below 20 kB"]],
+            [["Document extraction and OCR", f"PyMuPDF {E['pymupdf']}, python-docx {E['python-docx']}, RapidOCR {E['rapidocr']}",
+              f"Text-layer PDFs, DOCX paragraphs and tables, text and images are read; a ruled PDF timetable is parsed in {pdf['parse_ms']:.0f} ms and a "
+              f"1500 x 520 PNG timetable is OCR'd and parsed in {png['parse_ms'] / 1000:.1f} s on the CPU"],
+             ["Structure extraction", "Python regular expressions and table logic (own code)",
+              f"Eight syllabi parsed in a median of {F.SYL['median_parse_ms']:.2f} ms each; a DOCX timetable with a legend in {docx['parse_ms']:.0f} ms"],
+             ["Retrieval and lessons", f"scikit-learn {E['sklearn']}, NumPy {E['numpy']}",
+              f"A lesson is built in {le['lesson_ms_cold']['median']:.0f} ms and served from the cache in {le['lesson_ms_cached']['median']:.0f} ms; a tutor answer "
+              f"takes {_lat('POST /api/tutor/ask (topic)'):.0f} ms over {F.INGEST['chunks']} passages"],
+             ["Planner and revision", "Python standard library",
+              f"A daily plan is generated in {F.PLAN['generate_ms']['median']:.1f} ms; all planner rules held on {F.PLAN['checks']['plans']} random states"],
+             ["Serving API", f"FastAPI {E['fastapi']}, uvicorn {E['uvicorn']}",
+              f"{F.API_ENDPOINTS} endpoints; dashboard {_lat('GET /api/dashboard'):.0f} ms, progress {_lat('GET /api/progress'):.0f} ms"],
+             ["Storage", "SQLite (Python standard library)",
+              f"{F.CODE['tables']} tables with foreign keys, CHECK constraints and indexes; versioned migrations; no server process"],
+             ["Web interface", f"React {E['react']}, TypeScript {E['typescript']}, Vite {E['vite']}, Tailwind {E['tailwind']}",
+              "Type check and production build succeed; 30 screens captured without console errors, also at 390 px and 820 px width"]],
             widths=[1.3, 2.1, 3.3], align=["l", "l", "l"], size=9.5),
-        P("Three technical risks were found. First, the retrieval index is not stored: it is rebuilt in memory from the chunk table after every upload or deletion, which keeps it consistent with the "
-          f"database but costs more as the text grows ({sc[0]['chunks']} chunks take {sc[0]['index_build_ms']:.0f} ms, {sc[3]['chunks']:,} chunks take {sc[3]['index_build_ms']:.0f} ms): acceptable for one student's notes, "
-          "not for a shared index of a whole institution. Second, the per-user index cache and the active quiz live in the memory of one server process, so several worker processes would need a shared store. "
-          "Third, the offline answerer returns sentences from the notes rather than composing text; the optional Claude integration was implemented but not measured because no API key was available."),
-        P("Data is the other constraint. Real student notes require the consent of their owners and none were available, so the measurements use a six-subject corpus of "
-          f"{len(F.CORPUS['documents'])} files built from public encyclopaedia articles [18] (Chapter 8); the screenshots use the bundled sample notes plus four of those files."),
+        P("Four technical risks remain. First, OCR is the slowest step (seconds per page on the CPU), so scans are processed in a background task while the "
+          "student keeps working, and each upload shows its status. Second, the retrieval index is held in an in-memory cache keyed by the chunk set; it is "
+          "rebuilt when the notes change, which is cheap for one student's notes but would need a shared store for a multi-process deployment, as would the "
+          "login-attempt counter. Third, the offline lesson builder can only rearrange sentences of the notes; the optional LLM mode was implemented but not "
+          "measured because no API key was available. Fourth, real college timetables and syllabi vary more than the fixtures used for measurement, which is why "
+          "every parse ends in a review screen."),
+        P("Data is the other constraint. Real student notes require the consent of their owners and none were available, so the measurements use a six-subject "
+          "notes corpus built from public encyclopaedia articles [18] and parser fixtures written or generated by the team (Chapter 2)."),
 
         H2("3.2 Economic Feasibility"),
-        P("The system consumes almost nothing that has to be bought. Every component is free and open source, no graphics processor is needed, and the evaluation corpus of about 100,000 words "
-          "fits in a few hundred kilobytes of SQLite rows."),
+        P("The system consumes almost nothing that has to be bought. Every component is free and open source, no graphics processor is needed, and a semester "
+          "of notes fits in a single SQLite file plus the original uploads."),
         TAB("Cost items", ["Item", "Requirement", "Observation from this work"],
             [["Hardware", "One ordinary PC or small server, CPU only", "All measurements on a desktop with a 6-core processor and 15.7 GB of memory; smaller machines were not tested"],
-             ["Software and data", "No licences; students' own documents", "All libraries are open source; the evaluation corpus is freely licensed (CC BY-SA 4.0)"],
-             ["Language model", "Optional", "Used only when ANTHROPIC_API_KEY is set and paid per use by the provider; every answer in this report is from the offline mode"],
-             ["Effort", "Students and a guide", f"{F.LOC['application (9 Python files)']:,} lines of Python and {F.LOC['frontend (53 TS/TSX files)']:,} lines of TypeScript, protected by {F.TESTS['tests']} automated tests"]],
+             ["Software and data", "No licences; the student's own documents", "All libraries are open source; the evaluation corpus is freely licensed (CC BY-SA 4.0)"],
+             ["Language model", "Optional", "Used only when ANTHROPIC_API_KEY is set and paid per use; every result in this report is from the offline mode"],
+             ["Effort", "Students and a guide",
+              f"{F.CODE['backend_py_lines']:,} lines of Python in the backend and {F.CODE['frontend_ts_lines']:,} lines of TypeScript, protected by {F.TESTS['tests']} automated tests"]],
             widths=[1.3, 2.0, 3.4], align=["l", "l", "l"], size=9.5),
-        P("The benefit is qualitative: a student saves the time of searching scattered files and receives an answer that names its file and passage. Whether this improves learning outcomes was not measured; "
-          "there was no user study and the report does not claim it."),
+        P("The benefit is qualitative: a student gets one organised place for the semester, lessons from their own notes with sources, a revision schedule and "
+          "a daily plan with reasons. Whether this improves examination results was not measured; there was no user study and the report does not claim it."),
 
         H2("3.3 Operational Feasibility"),
-        P("The users are students, and the system asks them to do four things they already do: upload notes, ask questions, practise and read a summary. There is one user role and no administrator, so no operational staff are needed."),
-        B("**Setup and learning curve.** `run.bat` creates the virtual environment, installs the packages and starts both servers; a demo account is documented in the README. The sidebar has six entries and every page has loading, empty and error states in plain language.",
-          "**Device fit and offline use.** The layout was captured without console errors at 1440, 768 and 360 px in light and dark themes. Answers work without a network or an API key; a badge reads \"Offline mode: key sentences from your notes\".",
-          "**Limits.** There is no password reset, no e-mail and no administrator view; a forgotten password cannot be recovered."),
+        P("The users are students, and the system asks them to do what they already do - keep a timetable, follow a syllabus, read notes, revise - in one place. "
+          "There is one user role and no administrator, so no operational staff are needed."),
+        B("**Setup and learning curve.** `run.bat` creates the virtual environment, installs the packages and starts both servers. A new account is taken "
+          "through a four-step setup wizard (semester, timetable, subjects, next steps); every parsed draft is shown for review before it is saved.",
+          "**Everyday use.** The dashboard opens on \"what to study today\" with a reason for each task; each task opens the topic's learning page; the "
+          "sidebar has eight entries and every page has loading, empty and error states in plain language.",
+          "**Device fit and offline use.** The layout works from a 390 px phone to a desktop, in light and dark themes. All features work without a network or an "
+          "API key; the interface labels offline lessons as \"taken directly from your notes\".",
+          "**Limits.** There is no password reset by e-mail and no administrator view; a forgotten password cannot be recovered by the system."),
 
         H2("3.4 Schedule Feasibility"),
-        P("The plan of work is given as phases with indicative week numbers. It is a plan, not a record: the repository history holds no dated milestones for each phase, and none are claimed."),
+        P("The work was done in two versions. The plan below gives phases with indicative week numbers; it is a plan, not a record, because the repository "
+          "history holds no dated milestone for each phase."),
         TAB("Plan of work (indicative weeks)", ["Phase", "Weeks", "Work", "Output"],
             [["1", "1 - 2", "Problem identification, reading of the base paper [1] and related work, objectives", "Abstract, introduction, literature survey, objectives"],
-             ["2", "3 - 6", "Document extraction, chunking, topic detection, TF-IDF retrieval, quiz and roadmap rules, Flask pages", "Working original application on SQLite"],
-             ["3", "7 - 9", "FastAPI layer over the same modules, React interface with light and dark themes", "Ports 8301 and 5301, 14 endpoints, ten pages"],
-             ["4", "10 - 11", "Test suite, evaluation corpus and questions, retrieval, compression and latency measurements", f"{F.TESTS['tests']} tests, experiments/results.json"],
-             ["5", "12", "Screenshots, diagrams, decks, report and paper", "Submission documents"]],
+             ["2", "3 - 7", "Version 1: extraction, chunking, TF-IDF retrieval, extractive answers, quizzes, roadmap; Flask and React interfaces", "Working document chatbot"],
+             ["3", "8 - 9", "Version 1 evaluation: notes corpus, 72 questions, retrieval, compression, abstention, quiz audit", "experiments/results.json; list of gaps"],
+             ["4", "10 - 14", "Version 2: data model and migrations, timetable and syllabus parsers, materials pipeline with OCR, topic learning, tutor, progress, revision, planner, new interface",
+              f"{F.API_ENDPOINTS} endpoints, {F.CODE['tables']} tables, 18 pages"],
+             ["5", "15 - 16", "Tests, version 2 measurements, screenshots, diagrams, decks, report and paper",
+              f"{F.TESTS['tests']} tests, experiments/results_v2.json, submission documents"]],
             widths=[0.5, 0.7, 3.5, 2.0], align=["c", "c", "l", "l"], size=9.5),
 
         H2("3.5 Legal, Ethical and Data Feasibility"),
-        B("**Licences and data.** All libraries are open source. The evaluation corpus is English Wikipedia text under CC BY-SA 4.0 [18], each article pinned to a revision in `experiments/corpus_manifest.json`.",
-          "**Personal data.** Passwords are stored as salted hashes (scrypt or PBKDF2 through Werkzeug). Notes, questions and quiz results are stored unencrypted, and there is no retention policy or account deletion.",
-          "**Copyright and third parties.** A student may upload copyrighted textbooks; documents are private to their owner (covered by tests) but there is no copyright check. If the optional language model is enabled, the question and passages are sent to an external provider; the default is off."),
+        B("**Licences and data.** All libraries are open source. The evaluation corpus is English Wikipedia text under CC BY-SA 4.0 [18], each article pinned "
+          "to a revision in `experiments/corpus_manifest.json`.",
+          "**Personal data.** Passwords are stored as salted hashes (scrypt or PBKDF2 through Werkzeug). Every record carries its owner's identifier and "
+          "every query is filtered by it; another student's identifier returns \"not found\". Notes and activity are stored unencrypted in the database "
+          "file, and there is no retention policy or self-service account deletion.",
+          "**Honest feedback to learners.** The design avoids claims the data cannot support: a topic is never marked understood because it was opened, "
+          "lessons and answers state where their text came from, and the tutor says when the notes do not cover a question.",
+          "**Copyright and third parties.** A student may upload copyrighted textbooks; files are private to their owner and served only through owner-checked "
+          "routes. If the optional language model is enabled, the question and note excerpts are sent to an external provider; the default is off."),
 
         H2("3.6 Risk Analysis"),
         TAB("Risks and mitigation", ["Risk", "Likelihood and impact", "Mitigation, or remaining gap"],
-            [["Answer drawn from an irrelevant passage", "High for off-topic questions; 9 of 12 were still answered", "Source file, passage and match score shown with every answer; a score threshold of about 0.12 to 0.15 is proposed, not implemented"],
-             ["Retrieval misses the right passage", f"Hit@4 is {F.hit(F.SHIPPED, 4):.3f}: about one question in five fails", "Compared with BM25 and dense retrieval; hybrid retrieval proposed as future work"],
-             ["Poor quiz questions", f"Only {F.AUDIT['summary']['acceptable']} of {F.AUDIT['summary']['n']} reviewed questions were acceptable", "Quiz is a practice aid; the review shows the correct term"],
-             ["No extractable text (scan); data loss; single-process state", "Medium; medium; low for a demo", "Upload warns and returns zero chunks (no OCR); one SQLite file, no backup feature; a shared cache would be needed for deployment"]],
+            [["Parser gets the structure wrong on a real college file", "Medium; high for planning", "Every parse ends in an editable review screen; manual add, edit and reorder everywhere"],
+             ["Tutor answers an off-topic question from chance word overlap",
+              f"Medium: {F.TUTOR['off_topic_questions'] - F.TUTOR['off_topic_refused']} of {F.TUTOR['off_topic_questions']} off-topic questions answered",
+              "Source file and page shown with every answer; thresholds; dense retrieval proposed as future work"],
+             ["Retrieval misses the right passage", f"Hit@4 {F.SRET['subject']['hit4']:.3f} on the subject page", "Topic notes are preferred; the student can open the notes tab"],
+             ["Scan or photo yields no text", "Medium for handwriting", "Status \"couldn't read text\" with advice; Reprocess and Replace actions"],
+             ["Misleading progress", "Low by design", "Opening never marks a topic understood; student can set every state"],
+             ["Single-process state; data loss", "Low for one institution; medium", "Shared cache needed for scaling; one SQLite file, no built-in backup"]],
             widths=[1.9, 2.0, 2.8], align=["l", "l", "l"], size=9.5),
 
         H2("3.7 Advantages and Constraints"),
         TAB("Advantages and constraints of the proposed system", ["Advantages", "Constraints"],
-            [["Free, open-source stack; no GPU needed", "Lexical TF-IDF retrieval, not learned embeddings"],
-             ["Answers cite the file, passage and match score", "No relevance threshold: off-topic questions still receive an extract"],
-             ["Works offline; optional Claude mode", "Claude mode not measured"],
-             ["Per-user private repository", "Single role, no administrator, no password reset"],
-             [f"{F.TESTS['tests']} automated tests and a {F.SMOKE_TOTAL}-check API smoke test", "Headings recognised only as \"Subject:\", \"Course:\", \"Unit N:\", \"Chapter N:\""],
-             ["Responsive light and dark interface", "No spaced-repetition schedule or coverage tracking"]],
+            [["Free, open-source stack; no GPU; works offline", "Lexical TF-IDF retrieval, not learned embeddings"],
+             ["Structure from the student's own timetable and syllabus, with review", "Parsers measured only on own fixtures"],
+             ["Lessons and answers cite file and page; refusals when notes are silent", "Some off-topic questions still answered"],
+             ["Transparent progress, spaced revision and a reasoned daily plan", "Rules, not a trained learner model; no user study"],
+             ["Per-user isolation verified on every id-addressed route", "Single role; no password reset"],
+             [f"{F.TESTS['tests']} automated tests and a {F.SMOKE_TOTAL}-call smoke test", "LLM mode not measured"]],
             widths=[3.35, 3.35], align=["l", "l"], size=10),
-        P("**Conclusion of the study.** The system is technically, economically and operationally feasible as a prototype that students run on their own machine "
-          f"(median answer time {ask_ms:.0f} ms, {F.TESTS['tests']} tests passing). The legal position is feasible with caveats: notes are stored unencrypted and the copyright of uploads is not checked. "
-          "A shared deployment would be feasible only after the process-local state is externalised, the index is cached rather than rebuilt, a relevance threshold is added and a data-protection policy is written."),
+        P("**Conclusion of the study.** The system is technically, economically and operationally feasible as a platform that one institution's students run "
+          f"on an ordinary server or their own machines (every main page answers in under {max(v['median'] for v in F.LAT2.values()):.0f} ms; "
+          f"{F.TESTS['tests']} tests pass). The legal position is feasible with caveats: notes are stored unencrypted and the copyright of uploads is not "
+          "checked. A larger deployment would need a shared cache, HTTPS with secure cookies, backups and a data-protection policy."),
     ]
 
 
 def chapter4():
     E = F.ENV
-    api = F.API
     t = F.TESTS
     return [
         H1("CHAPTER 4: SYSTEM REQUIREMENTS AND ANALYSIS"),
-        P("This chapter analyses the problem as it stands, states what the proposed system must do and how well, and lists the hardware, software and people involved. "
-          "Requirement identifiers (FR for functional, NR for non-functional) are used again in Chapters 5 and 7."),
+        P("This chapter analyses the problem as it stands, states what the proposed system must do and how well, and lists the hardware, software and people "
+          "involved. Requirement identifiers (FR for functional, NR for non-functional) are used again in Chapters 5 and 7."),
 
         H2("4.1 Existing System and its Limitations"),
-        P("Each semester brings a student six to eight subjects, and the material (syllabi, timetables, lecture notes, question banks) is spread over many PDF and word-processor files. "
-          "Conventional e-learning portals store and list these files but do not read what is inside. A general chat assistant explains concepts, yet answers from public text rather than the student's "
-          "own syllabus and may state a wrong answer with confidence when it is not grounded in a source [4]."),
-        P("The base paper [1] proposes SAC-RAG, which classifies a question as fact, definition or reasoning, retrieves differently for each type and compresses the retrieved text with a language model; "
-          "it is evaluated on three multi-hop question-answering benchmarks [13], not on educational documents. Tutoring work combines retrieval with learner modelling [2] or assessment [3], but none of the "
-          "works in the batch literature table combines document ingestion, syllabus-grounded answers and progress analytics for a student's own curriculum."),
+        P("Each semester brings a student six to eight subjects. The timetable is a printed grid or a photo, each syllabus is a PDF of units and comma-separated "
+          "topics, notes are spread over PDFs, scans and word-processor files, and examination dates arrive as notices. Conventional e-learning portals store and "
+          "list these files but do not read them; planning is done by hand, if at all. A general chat assistant explains concepts but answers from public text "
+          "rather than the student's own syllabus and notes, and may state a wrong answer with confidence when it is not grounded in a source [4]."),
+        P("The first version of this project was itself an instance of the \"existing system\" it set out to improve: a document chatbot over uploaded files. "
+          "Its measured limitations are part of the analysis:"),
         TAB("Limitations of the existing situation", ["No.", "Limitation", "Consequence for the student"],
-            [["L1", "Files are stored but their content is not analysed", "Subjects, units and topics must be found by hand"],
-             ["L2", "Keyword search inside one PDF only", "A question needs several files opened one by one"],
-             ["L3", "General chatbots answer from public text", "Answers may not match the syllabus and carry no source"],
-             ["L4", "Recommendations are identical for every learner", "Prior performance and behaviour are ignored"],
-             ["L5", "No single view of what has been studied or understood", "Weak topics are noticed late"],
-             ["L6", "Practice questions are written by hand", "Little practice on one's own material"]],
-            widths=[0.5, 2.9, 3.3], align=["c", "l", "l"], size=10),
+            [["L1", "Files are stored but not analysed; no semester, subjects, units or topics", "The syllabus structure must be kept in the student's head"],
+             ["L2", "Timetable and exam dates live outside any learning tool", "Nothing can prioritise by the next exam or today's classes"],
+             ["L3", "General chatbots answer from public text without sources", "Answers may not match the syllabus and cannot be checked"],
+             ["L4", "Version 1: topics were document keywords; UNIT-I / Module headings, DOCX tables and scans were lost", "Structure was wrong or missing for real syllabi"],
+             ["L5", f"Version 1: no relevance threshold ({F.ABS['off_topic_answered_by_shipped']} of {F.ABS['n_off_topic']} off-topic questions answered)", "Irrelevant extracts presented as answers"],
+             ["L6", "Progress = quiz accuracy only; no revision schedule; no daily plan", "Weak topics noticed late; revision left to memory"]],
+            widths=[0.5, 3.1, 3.1], align=["c", "l", "l"], size=9.5),
 
         H2("4.2 Proposed System and its Advantages"),
-        P("The proposed system is a web platform in which a student uploads PDF, DOCX or TXT files. It extracts the text, splits it into overlapping passages of 180 words (30 words "
-          "of overlap), detects subject and unit headings, derives up to twelve TF-IDF topics per document and stores everything in a private repository. A question is answered by "
-          "retrieving the four most similar passages (TF-IDF, cosine similarity), selecting the key sentences and listing the source file, passage number and match score. Five fill-in-the-blank "
-          "questions can be generated from any document; graded answers feed a roadmap that ranks topics from weakest to strongest and a dashboard of uploads, questions and accuracy per subject."),
+        P("The proposed system (version 2) organises learning around the semester: " + L.WORKFLOW_TEXT + ". A new student creates a semester and uploads the "
+          "timetable; the parsed classes, breaks, labs and subjects are reviewed and saved. Each subject's syllabus is uploaded or pasted and becomes an "
+          "editable outline of units, topics and subtopics. Notes are uploaded straight into a subject, unit or topic and processed in the background (text "
+          "extraction, OCR, cleaning, chunking, indexing). Each topic has a learning page with objectives, an estimated time, a lesson at six levels built from "
+          "the notes, practice resources and a tutor that already knows the topic. Topic states, signals, spaced revision and a daily plan close the loop, "
+          "and the dashboard answers \"what should I study today?\"."),
         TAB("Advantages over the existing situation", ["Limitation", "Feature of the proposed system", "Evidence in this work"],
-            [["L1, L2", "Upload analysis and a searchable repository", f"All {F.DOCAN['per_file'][0]['units_in_file'] * 6} unit headings of the corpus found; hit@4 of {F.hit(F.SHIPPED, 4):.3f} on 72 questions"],
-             ["L3", "Answers built only from the student's passages, with source and score", "Every word of the offline answer comes from the retrieved passages (measured: 100 %)"],
-             ["L4, L5", "Quiz results per topic drive the roadmap and dashboard", f"{F.TESTS['tests']} tests including ten priority-threshold cases"],
-             ["L6", "Automatic cloze questions", f"{F.QUIZ['generated']} of {F.QUIZ['requested']} requested questions generated, all structurally valid"]],
+            [["L1, L4", "Timetable and syllabus parsing with review; notes filed by subject, unit, topic; OCR",
+              f"{F.SYL['unit_titles_correct']}/{F.SYL['units_gold']} units, item F1 {F.SYL['items_micro']['f1']:.3f}; {F.TT['correct']}/{F.TT['gold_entries']} timetable slots"],
+             ["L2", "Semester with timetable, exams and classes today; exam urgency in the planner",
+              f"With an exam in 1-10 days the first task was from that subject in {F.PLAN['checks']['exam_subject_first']}/{F.PLAN['checks']['exam_cases']} plans"],
+             ["L3, L5", "Lessons and tutor grounded in the topic's notes, cited, with relevance thresholds",
+              f"{F.LESSON['grounding_fidelity'] * 100:.1f}% of lesson sentences verbatim from the notes; {F.TUTOR['off_topic_refused']}/{F.TUTOR['off_topic_questions']} off-topic questions refused"],
+             ["L6", "Five topic states, signals, spaced revision, daily plan with reasons",
+              f"Budget, task limit and subject cap held in {F.PLAN['checks']['within_budget']}/{F.PLAN['checks']['plans']} plans"]],
             widths=[0.9, 2.9, 2.9], align=["c", "l", "l"], size=9.5),
-        P("The proposed system does not claim to reproduce SAC-RAG. It has no question-type classifier, no learned embeddings, no cross-encoder reranking and no language-model compression: "
-          "its retrieval is lexical and its only compression is the selection of sentences. These differences are measured in Chapter 8 and listed as limitations in Chapter 9."),
+        P("The proposed system does not claim to reproduce SAC-RAG [1]: it has no question-type classifier, no learned embeddings, no cross-encoder reranking and "
+          "no language-model compression. These differences are measured in Chapter 8 and listed as limitations in Chapter 9."),
 
         H2("4.3 Functional Requirements"),
-        P("The table lists each functional requirement, the endpoint or page that implements it and the test evidence (files in `tests/`; final run "
-          f"{t['tests']} tests, {t['failures']} failed, {t['seconds']:.1f} s; plus the {F.SMOKE_TOTAL}-check API smoke test)."),
+        P("The table lists each functional requirement, the endpoints or pages that implement it and the test evidence (files in `tests/`; final run "
+          f"{t['tests']} tests, {t['failures']} failed; plus the {F.SMOKE_TOTAL}-call end-to-end smoke test)."),
         TAB("Functional requirements", ["ID", "Requirement", "Implemented by", "Evidence"],
-            [["FR1", "Register with a username and password; reject empty and duplicate names", "POST /api/auth/register; Register page", "test_register_validation, test_duplicate_username_rejected"],
-             ["FR2", "Log in and out with a session; reject wrong passwords; protect every data route", "POST /api/auth/login, /logout, GET /me", "test_register_login_me_logout, wrong-password test, 9 protected-route cases"],
-             ["FR3", "Upload PDF, DOCX or TXT up to 16 MB with an optional subject; reject other types", "POST /api/documents; Upload page", "upload, DOCX, unsupported-type and 16 MB tests"],
-             ["FR4", "Extract text, split into 180-word chunks with 30 overlap, detect headings, derive up to 12 topics", "utils/text_extraction.py", "15 tests in test_text_extraction.py"],
-             ["FR5", "List documents with topics and chunk counts; delete a document with its chunks and file", "GET, DELETE /api/documents", "delete test, user-isolation test"],
-             ["FR6", "Answer from the user's own passages and show source file, passage number and score", "POST /api/ask; Ask page", "ask-with-sources test, 9 tests in test_rag_engine.py"],
-             ["FR7", "Keep the last ten questions", "GET /api/ask/history", "test_history_is_capped_at_ten"],
-             ["FR8", "Generate five cloze questions from a document, keeping answers on the server", "POST /api/quiz/generate", "4 tests in test_quiz_generator.py, quiz-flow test"],
-             ["FR9", "Grade a submitted quiz once and store per-topic results", "POST /api/quiz/submit", "100-percent-score and no-double-submit tests"],
-             ["FR10", "Rank topics High (<50 %), Medium (<80 %), Low by accuracy", "GET /api/roadmap; Roadmap page", "10 threshold cases, sort-order test"],
-             ["FR11", "Show counts, accuracy per subject, five recent documents", "GET /api/dashboard; Dashboard page", "new-user dashboard test, quiz-flow test"],
-             ["FR12", "Optional Claude answers when ANTHROPIC_API_KEY is set, with fallback to offline answers", "RAGEngine._llm_answer", "two mocked tests (live mode not measured)"],
-             ["FR13", "Light and dark theme, responsive layout from 360 px", "frontend theme tokens", "Playwright capture: console clean, no horizontal overflow"]],
-            widths=[0.45, 2.45, 1.75, 2.05], align=["c", "l", "l", "l"], size=8.5),
+            [["FR1", "Register (username 3-32 characters; password at least 8 characters with a letter and a digit), log in and out, change password and profile",
+              "/api/auth/*; Login, Register, Settings", "test_auth_security (register, login, throttle, password change)"],
+             ["FR2", "Create, edit, activate, archive and delete semesters; one current semester", "/api/semesters/*; My Semester", "test_semester_crud_current_and_archive"],
+             ["FR3", "Upload a timetable (PDF, DOCX, TXT, image), review the extracted subjects and slots, save; add, edit, delete slots manually",
+              "/api/timetable/parse, /import, /entries; Timetable import, Setup", "test_timetable_parse_review_and_import, test_timetable_manual_entries, parser tests"],
+             ["FR4", "Manage subjects (code, credits, faculty, kind, colour, order) and examinations (semester-wide or per subject)",
+              "/api/subjects, /api/exams; My Subjects", "test_subject_crud_and_duplicate_names, test_exams_belong_to_semester_subjects"],
+             ["FR5", "Upload or paste a syllabus, review the extracted units, topics and subtopics, save in replace or append mode",
+              "/api/subjects/{id}/syllabus, /structure/apply; Syllabus import", "test_syllabus_generates_editable_structure, test_syllabus_text_paste_and_append_mode"],
+             ["FR6", "Add, rename, delete, reorder units and topics; add subtopics; move a topic to another unit",
+              "/api/units/*, /api/topics/*; Subject and Unit workspaces", "test_unit_and_topic_editing_and_reordering"],
+             ["FR7", "Upload up to 10 files (PDF, DOCX, TXT, MD, PNG, JPG, WEBP; at most 20 MB each) to a subject, unit or topic; process in the background with status; OCR for scans",
+              "/api/materials; Materials panels", "test_upload_to_topic..., test_docx_and_pdf_materials, test_scanned_pdf_without_text_is_flagged"],
+             ["FR8", "View, rename, move, replace, reprocess, download and delete materials", "/api/materials/{id}/*", "test_rename_move_replace_reprocess_delete"],
+             ["FR9", "Topic learning page: context, objectives, estimated time, subtopics, progress, previous and next topic", "/api/topics/{id}; Topic learning", "test_topic_detail_context_and_navigation"],
+             ["FR10", "Lesson at six levels from the topic's notes, labelled by origin, cached until the notes change; honest empty state",
+              "/api/topics/{id}/lesson", "test_lesson_levels_are_grounded_and_cached, test_lesson_without_material_is_honest"],
+             ["FR11", "Learning resources: summary, key concepts, flashcards, MCQ (answers kept on the server), short answers, revision notes; graded practice",
+              "/api/topics/{id}/resources/*, /practice/submit", "test_resources_generated_cached_and_mcq_answers_hidden"],
+             ["FR12", "Context-aware tutor per topic, unit or subject with quick actions, sources and refusal when notes are silent; separate conversation per context",
+              "/api/tutor/*; Tutor panel, Ask Tutor page", "test_tutor_uses_topic_context..., test_tutor_does_not_invent_answers_offline"],
+             ["FR13", "Topic states (not started, learning, understood, confused, needs revision), manual override, signals, saved explanations, study sessions",
+              "/api/topics/{id}/open, /status, /events, /saved; /api/sessions/*", "test_opening_never_marks_understood, test_session_time_is_capped..., test_saved_explanations"],
+             ["FR14", "Spaced revision with configurable intervals and again / hard / good / easy self-review", "/api/revision/*, /api/preferences; Revision",
+              "test_spaced_revision_ladder, test_custom_revision_intervals"],
+             ["FR15", "Daily plan within the day's minutes, with reasons; complete, skip, reschedule, add, re-plan; week view",
+              "/api/planner/*; Study Planner, Dashboard", "test_plan_..., test_complete_skip_reschedule_and_regenerate_adapts"],
+             ["FR16", "Dashboard (today's plan, priorities, exams, classes today, coverage) and progress analytics (states, minutes per day, history)",
+              "/api/dashboard, /api/progress", "test_dashboard_and_progress_reflect_real_activity"],
+             ["FR17", "Optional LLM mode for lessons, tutor, parsing and OCR when ANTHROPIC_API_KEY is set, falling back to offline engines",
+              "backend/services/llm.py", "Code path present; not measured"],
+             ["FR18", "Responsive layout from 390 px; light and dark themes", "frontend design system", "Playwright capture: no console errors, no horizontal overflow"]],
+            widths=[0.45, 2.55, 1.7, 2.0], align=["c", "l", "l", "l"], size=8.5),
 
         H2("4.4 Non-functional Requirements"),
         TAB("Non-functional requirements", ["ID", "Requirement", "Target", "Measured or verified"],
-            [["NR1", "Response time of question answering", "Under one second", f"/api/ask median {api['ask']['median_ms']:.1f} ms, p95 {api['ask']['p95_ms']:.1f} ms with {F.CORPUS['chunks']} chunks"],
-             ["NR2", "Response time of data pages", "Under 100 ms", f"dashboard {api['dashboard']['median_ms']:.1f} ms, documents {api['documents_list']['median_ms']:.1f} ms, roadmap {api['roadmap']['median_ms']:.1f} ms (median)"],
-             ["NR3", "Scalability of retrieval", "Roughly linear", f"{F.SCALE[0]['retrieve_ms_median']:.1f} ms at {F.SCALE[0]['chunks']} chunks, {F.SCALE[3]['retrieve_ms_median']:.1f} ms at {F.SCALE[3]['chunks']:,}"],
-             ["NR4", "Password protection", "Salted hash", "test_passwords_are_stored_hashed"],
-             ["NR5", "Session security", "HttpOnly, SameSite, signed", "HttpOnly, SameSite=Lax verified; not Secure (local use); tampered cookie rejected"],
-             ["NR6", "Isolation between users", "No cross-user access", "Tests on list, delete, quiz and ask across two users"],
-             ["NR7", "Input safety", "No injection or traversal", "SQL-injection strings stored literally; \"../../evil.txt\" saved as evil.txt in the user folder"],
-             ["NR8", "Offline operation", "No external service", "All measurements taken without an API key"],
-             ["NR9", "Portability", "Windows, CPU only, one command", "run.bat; measured on Windows 11 with no GPU"],
-             ["NR10", "Maintainability", "Automated tests", f"{t['tests']} pytest tests in about {t['seconds']:.0f} s; {F.SMOKE_TOTAL}-check smoke test; type-checked front end"],
-             ["NR11", "Usability", "Clear states and errors", "Loading, empty and error states on every data page"]],
+            [["NR1", "Response time of everyday pages", "Under 100 ms",
+              f"dashboard {_lat('GET /api/dashboard'):.1f} ms, planner {_lat('GET /api/planner'):.1f} ms, topic {_lat('GET /api/topics/{id}'):.1f} ms, progress {_lat('GET /api/progress'):.1f} ms (median)"],
+             ["NR2", "Response time of learning actions", "Under one second",
+              f"tutor {_lat('POST /api/tutor/ask (topic)'):.1f} ms, cached lesson {_lat('GET /api/topics/{id}/lesson (cached)'):.1f} ms, new lesson {F.LESSON['lesson_ms_cold']['median']:.0f} ms"],
+             ["NR3", "Uploads never block the interface", "Background processing",
+              f"Upload returns at once; a ~2,700-word note is processed in {F.INGEST['upload_and_process_ms']['median']:.0f} ms; OCR runs in the background"],
+             ["NR4", "Password protection and abuse limits", "Salted hash; throttling", "scrypt/PBKDF2 hashes; 8 failed logins in 10 minutes -> HTTP 429 (tested)"],
+             ["NR5", "Session security", "HttpOnly, SameSite, signed; Secure under HTTPS", "Verified by tests; COOKIE_SECURE=1 sets Secure"],
+             ["NR6", "Isolation between users", "No cross-user access", "21 cross-user requests on every resource type all return 404 (test_isolation)"],
+             ["NR7", "Upload safety", "Type, signature and size checks; safe names",
+              "Extension and magic-byte checks, 20 MB / 10-file limits, random stored names, path traversal neutralised, owner-checked downloads"],
+             ["NR8", "Honesty of AI output", "Source and origin always shown", f"Grounding labels on every lesson and answer; {F.LESSON['grounding_fidelity'] * 100:.1f}% of lesson sentences verbatim"],
+             ["NR9", "Offline operation", "No external service required", "All measurements taken without an API key"],
+             ["NR10", "Data integrity and evolution", "Constraints; migrations",
+              f"Foreign keys, CHECK constraints, {F.CODE['tables']} tables; a version 1 database upgrades in place (tested)"],
+             ["NR11", "Maintainability", "Automated tests", f"{t['tests']} pytest tests; {F.SMOKE_TOTAL}-call smoke test; type-checked front end"],
+             ["NR12", "Usability and accessibility", "Clear states; keyboard use",
+              "Loading, empty and error states, confirmations, toasts, labelled controls; no formal accessibility audit"]],
             widths=[0.5, 1.9, 1.5, 2.8], align=["c", "l", "l", "l"], size=8.5),
-        P(f"Login takes about {api['login']['median_ms']:.0f} ms because the password hash is deliberately slow. `quiz_submit` has a median of {api['quiz_submit']['median_ms']:.1f} ms but showed "
-          "outliers of one to two seconds on one or two of every thirty calls, attributed to SQLite commits on the shared test machine but not isolated further."),
 
         H2("4.5 Data Requirements"),
-        B("**Inputs and storage.** PDF with a text layer, DOCX (paragraph text only) or UTF-8 text, up to 16 MB, with an optional subject; headings \"Subject:\", \"Course:\", \"Unit N:\" or \"Chapter N:\" (Arabic numerals) are recognised. "
-          "One row per user, document, chunk, question and quiz answer is kept in SQLite (Section 5.6), and the original file under `uploads/<user id>/`.",
-          f"**Evaluation data.** {len(F.CORPUS['documents'])} notes files, {F.CORPUS['words']:,} words and {F.CORPUS['chunks']} chunks built from 36 encyclopaedia articles [18], 72 hand-written questions (24 each of fact, definition and reasoning) with gold evidence sentences, and 12 off-topic questions. "
-          "The demonstration file `sample_data/sample_notes_data_structures.txt` has 619 words and four chunks, and always yields a five-question quiz."),
+        B("**Inputs.** Timetables as PDF, DOCX, TXT or images; syllabi as PDF, DOCX, TXT, MD or images, or pasted text; notes as PDF, DOCX, TXT, MD, PNG, JPG or "
+          "WEBP, each at most 20 MB, at most 10 per upload. Old `.doc` files are refused with advice to save as DOCX or PDF.",
+          f"**Stored data.** {F.CODE['tables']} SQLite tables: users and preferences; semesters, subjects, exams, timetable entries; units and topics "
+          "(subtopics through a parent link); documents (materials and syllabi with their subject, unit or topic) and chunks with page numbers; processing "
+          "jobs; topic progress, revision schedule, learning sessions and activity events; study plans and tasks; generated resources (cache), saved "
+          "explanations, tutor messages and assessment attempts; plus the two legacy tables of version 1. Original files are kept under `uploads/<user id>/`.",
+          f"**Evaluation data.** The notes corpus ({F.CORPUS['words']:,} words, {F.CORPUS['questions']} questions, {F.CORPUS['off_topic_questions']} off-topic "
+          "questions), eight syllabus fixtures and six generated timetables (Chapter 2)."),
 
         H2("4.6 Hardware Requirements"),
-        B(f"**Used for development and measurement:** {E['cpu']}, {E['ram']} of memory, {E['gpu']}, local SSD; screens checked at 1440 x 900, 768 and 360 px.",
-          "**Required:** any modern 64-bit CPU (weaker processors were not tested), enough memory to hold the index (5,376 chunks, about 960,000 words, were indexed in the scaling experiment), "
-          "space for uploads (16 MB each at most) and the SQLite file, and a browser window from 360 px wide. No graphics processor."),
+        B(f"**Used for development and measurement:** {E['cpu']}, {E['ram']} of memory, {E['gpu']}, local SSD; screens checked at 1440 x 900, 820 and 390 px.",
+          "**Required:** any modern 64-bit CPU (weaker processors were not tested), memory for the per-subject index and the OCR model (a few hundred MB), "
+          "disk space for uploads and the database, and a browser window from 390 px wide. No graphics processor."),
 
         H2("4.7 Software Requirements"),
         TAB("Software", ["Layer", "Software", "Version"],
-            [["Platform", "Windows 11 Pro; Python; SQLite", f"Python {E['python']}; SQLite bundled; Python code is portable"],
-             ["Retrieval, quiz, parsing", "scikit-learn, numpy, pypdf, python-docx", f"{E['sklearn']}, {E['numpy']}, {E['pypdf']}, {E['python-docx']}"],
-             ["Interfaces", "Flask, Werkzeug; FastAPI, uvicorn, python-multipart, itsdangerous", f"{E['flask']}, 3.0.3; {E['fastapi']}, {E['uvicorn']}, 0.0.9, 2.2.0"],
-             ["Front end", "Node, React, Vite, Tailwind CSS", f"{E['node']}, {E['react']}, {E['vite']}, {E['tailwind']}"],
-             ["Testing", "pytest, httpx, Playwright with Chrome", "8.3.3, 0.27.2, 1.44.0"],
-             ["Optional", "anthropic package and API key", "Not used for any reported measurement"]],
+            [["Platform", "Windows 11 Pro (Python code is portable); Python; SQLite", f"Python {E['python']}; SQLite bundled"],
+             ["Extraction and OCR", "PyMuPDF, python-docx, RapidOCR (ONNX Runtime), Pillow", f"{E['pymupdf']}, {E['python-docx']}, {E['rapidocr']}"],
+             ["Retrieval and learning", "scikit-learn, NumPy", f"{E['sklearn']}, {E['numpy']}"],
+             ["API", "FastAPI, uvicorn, python-multipart, itsdangerous, Werkzeug", f"{E['fastapi']}, {E['uvicorn']}, 0.0.9, 2.2.0, 3.0.3"],
+             ["Front end", "Node, React, TypeScript, Vite, Tailwind CSS, TanStack Query, Radix UI, Recharts",
+              f"{E['node']}, {E['react']}, {E['typescript']}, {E['vite']}, {E['tailwind']}"],
+             ["Testing", "pytest, httpx, Playwright with Chromium", "8.3.3, 0.27.2"],
+             ["Optional", "anthropic package and an API key", "Not used for any reported measurement"]],
             widths=[1.5, 3.2, 2.0], align=["l", "l", "l"], size=10),
 
         H2("4.8 User Roles"),
-        P("There is one role: the student. A registered user has a private space containing documents, questions, quizzes and roadmap. There is no administrator, no teacher view and no "
-          "public sharing. The boundary is enforced in the server: every query that reads or changes documents, chunks, questions or quiz results is filtered by the identifier of the logged-in user."),
+        P("There is one role: the student. A registered student has a private space containing semesters, subjects, structure, materials, learning state, "
+          "plans and conversations. There is no administrator, teacher or parent view and no sharing between students. The boundary is enforced in the "
+          "server: every read and write is filtered by the identifier of the logged-in user, and a request for another user's record returns \"not found\" "
+          "rather than revealing that it exists. The optional language model is an external system actor, not a user."),
 
         H2("4.9 Constraints and Assumptions"),
-        B("The user's files contain extractable text: scanned images are not read (no OCR) and DOCX tables are ignored. Questions are in English and the stop-word list is English.",
-          "The notes of one user fit in memory and the index is rebuilt after every upload or deletion; the server runs as one process, so the quiz in progress and the index cache are not shared between workers.",
-          "The system is used on localhost or a trusted network (cookies are not marked Secure), and quiz accuracy is the only signal of mastery: there is no timing, repeated-attempt model or revision schedule."),
+        B("Documents are in English; OCR quality depends on the scan, and handwriting is read only as well as general OCR allows.",
+          "The student reviews parsed timetables and syllabi before relying on them; the parsers produce drafts, not final truth.",
+          "The server runs as one process (index cache and login throttle are per process) on a trusted network or behind HTTPS.",
+          "Learning state is explicit (states and signals); no statistical model of mastery is trained."),
 
         H2("4.10 Analysis Summary"),
-        TAB("Traceability of the batch objectives", ["Objective", "Requirements", "Status in the built system"],
-            [["1. Ingest syllabi, notes and question banks; extract subjects, units, topics", "FR3, FR4, FR5", "Partly met: three file types; headings only in four formats; at most 12 topics"],
-             ["2. Store as vector embeddings for semantic search", "(not a requirement of the design)", "Not met: TF-IDF sparse vectors; dense retrieval measured only as an experiment"],
-             ["3. Answer strictly from the material and cite the source", "FR6, FR7, FR12", "Met for the offline mode (every answer word is from the passages); no relevance threshold"],
-             ["4. Compress the context within the model window", "FR6", "Partly met: sentence selection removes 87.5 % of the words, with a loss of answer-key recall"],
-             ["5. Personalised roadmaps and revision schedules", "FR8, FR9, FR10", "Partly met: priority roadmap from quiz accuracy; no revision schedule"],
-             ["6. Dashboard of coverage, velocity and engagement", "FR11", "Partly met: counts and subject accuracy; no coverage or velocity"]],
-            widths=[2.6, 1.3, 2.8], align=["l", "c", "l"], size=9.5),
-        P("The analysis leads to a design with three parts: an ingestion pipeline that turns files into chunks and topics, a retrieval and answering engine over a per-user index, and a practice loop "
-          "that turns quiz results into a roadmap. Every functional requirement has at least one automated check. The requirements implied by the batch objectives but not met by the design "
-          "(semantic embeddings, model-based compression, revision schedules, coverage and velocity metrics) are carried to Chapters 9 and 10 as limitations and future work."),
+        P("The design therefore has four layers: academic structure, ingestion, learning over scope-aware retrieval, and progress. Unmet objectives "
+          "(semantic embeddings, model-based compression) are carried to Chapters 9 and 10."),
     ]

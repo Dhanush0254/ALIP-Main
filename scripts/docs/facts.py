@@ -67,13 +67,46 @@ QUIZ = RESULTS["quiz"]
 SCALE = RESULTS["scaling"]                 # list by index size
 SHIPPED = "tfidf_shipped (1-2gram)"
 
+# ---- version 2 (semester-aware redesign): experiments/results_v2.json (scripts/run_experiments_v2.py)
+R2 = _load(os.path.join(EXP_DIR, "results_v2.json"))
+SYL = R2["syllabus"]["summary"]            # fixtures, units_gold, unit_titles_correct, items_micro{precision,recall,f1,gold}, hierarchy_micro, v1_unit_headings_recognised
+SYL_ROWS = R2["syllabus"]["fixtures"]
+TT = R2["timetable"]["summary"]            # cases, gold_entries, correct, precision, recall, f1
+TT_ROWS = R2["timetable"]["cases"]
+SRET = R2["scoped_retrieval"]              # semester / subject / topic -> hit1, hit3, hit4, hit10, mrr10, by_type
+TUTOR = R2["tutor"]                        # in_scope_refused, answer_key_*, off_topic_refused, off_topic_refused_topic_page, thresholds
+LESSON = R2["lessons"]                     # grounding_fidelity, lessons_built, mean_sections_by_level, lesson_ms_cold/cached, resources
+PLAN = R2["planner"]                       # checks{...}, generate_ms, revision_ladder_example
+LAT2 = R2["latency"]                       # endpoint -> {median, p95}
+INGEST = R2["ingestion"]                   # materials, chunks, mean_chunk_words, upload_and_process_ms
+class _CodeInfo(dict):
+    """v2 code statistics (tables, lines, endpoints ...) that still behaves as the project path (8.ProjectCode) in
+    os.path.join(F.CODE, ...), because older modules use F.CODE as the path."""
+
+    def __init__(self, stats, path):
+        super().__init__(stats)
+        self.path = path
+
+    def __fspath__(self):
+        return self.path
+
+    def __str__(self):
+        return self.path
+
+
+CODE_DIR = CODE
+CODE = _CodeInfo(R2["code"], CODE_DIR)     # backend/frontend/test files & lines, tables, api_endpoints (incl. 2 docs routes)
+API_ENDPOINTS = CODE["api_endpoints"] - 2  # /api/docs and /api/openapi.json are documentation, not features
+
 # pytest result
 _t = ET.parse(os.path.join(EXP_DIR, "pytest_report.xml")).getroot()
 _ts = _t.find("testsuite") if _t.tag != "testsuite" else _t
 TESTS = {"tests": int(_ts.get("tests")), "failures": int(_ts.get("failures")), "errors": int(_ts.get("errors")),
          "skipped": int(_ts.get("skipped")), "seconds": float(_ts.get("time"))}
-TEST_FILES = {"test_api.py": 45, "test_text_extraction.py": 15, "test_security.py": 11, "test_rag_engine.py": 9, "test_quiz_generator.py": 4}
-SMOKE_TOTAL = 24
+TEST_FILES = {"test_auth_security.py": 30, "test_text_extraction.py": 15, "test_academic.py": 11, "test_learning.py": 11,
+              "test_planning.py": 11, "test_parsers.py": 10, "test_rag_engine.py": 9, "test_materials.py": 7,
+              "test_quiz_generator.py": 4, "test_isolation.py": 1}
+SMOKE_TOTAL = 31
 
 RET_LABELS = {
     "tfidf_shipped (1-2gram)": "TF-IDF 1-2 gram (shipped)", "tfidf_unigram": "TF-IDF unigram", "bm25": "BM25",
@@ -82,23 +115,49 @@ RET_LABELS = {
 }
 
 ENV = {"cpu": "Intel Core i5-12500 (6 cores, 12 threads)", "ram": "15.7 GB", "os": "Windows 11 Pro", "gpu": "none (CPU only)",
-       "python": "3.11.9", "sklearn": "1.5.1", "numpy": "1.26.4", "fastapi": "0.115.0", "uvicorn": "0.30.6", "flask": "3.0.3",
-       "pypdf": "4.3.1", "python-docx": "1.1.2", "node": "24.19.0", "react": "19", "vite": "8.3", "tailwind": "4"}
+       "python": "3.11.9", "sklearn": "1.5.1", "numpy": "2.4.6", "fastapi": "0.115.0", "uvicorn": "0.30.6", "flask": "3.0.3",
+       "pypdf": "4.3.1", "python-docx": "1.1.2", "pymupdf": "2.2", "rapidocr": "1.4.4 (ONNX Runtime 1.32)", "node": "24.19.0",
+       "react": "19", "vite": "8.3", "tailwind": "4", "typescript": "7"}
 
 # code size (lines), measured
-LOC = {"application (9 Python files)": 1252, "tests (6 files)": 631, "scripts (measurement, figures, screenshots)": 2160,
-       "frontend (53 TS/TSX files)": 4867, "original Flask templates (10 files)": 439}
+LOC = {f"backend ({CODE['backend_py_files']} Python files)": CODE["backend_py_lines"],
+       f"frontend ({CODE['frontend_ts_files']} TS/TSX files)": CODE["frontend_ts_lines"],
+       f"tests ({CODE['test_files']} files)": CODE["test_lines"],
+       "v1 utilities kept (utils/, 3 files)": 331, "original Flask app (app.py + 10 templates)": 841}
 
+# v2 screens (docs/screenshots, captured by scripts/capture_screens.py)
 SCREENS = [
-    ("01_landing-light.png", "Landing page (light theme)"), ("02_landing-dark.png", "Landing page (dark theme)"),
-    ("03_login.png", "Login"), ("04_register.png", "Registration"),
-    ("05_upload-ready.png", "Upload: file and subject chosen"), ("06_upload-done.png", "Upload: document processed, topics detected"),
-    ("07_dashboard.png", "Dashboard"), ("08_documents.png", "Documents (knowledge repository)"),
-    ("09_ask.png", "Ask your notes: answer with sources"), ("10_quiz-picker.png", "Quiz: choose a document"),
-    ("11_quiz-taking.png", "Quiz in progress"), ("12_quiz-result.png", "Quiz result and review"),
-    ("13_roadmap.png", "Study roadmap"), ("14_dashboard-dark.png", "Dashboard (dark theme)"),
-    ("15_mobile-dashboard.png", "Dashboard on a 360 px phone"), ("16_mobile-ask.png", "Ask page on a 360 px phone"),
-    ("17_tablet-roadmap.png", "Roadmap on a 768 px tablet"), ("18_mobile-roadmap-dark.png", "Roadmap on a phone, dark theme"),
+    ("01_landing.png", "Landing page"), ("02_login.png", "Sign in"), ("03_register.png", "Registration"),
+    ("04_dashboard_first_run.png", "Dashboard of a new account: set up your semester"),
+    ("05_setup_semester.png", "Setup wizard: semester details"),
+    ("06_timetable_review.png", "Timetable review after uploading a DOCX timetable"),
+    ("07_dashboard.png", "Dashboard: what to study today, with reasons"),
+    ("08_semester_timetable.png", "My Semester: weekly timetable"), ("09_semester_exams.png", "My Semester: examinations"),
+    ("10_subjects.png", "My Subjects: subject cards with progress"),
+    ("11_subject_workspace.png", "Subject workspace: units and topics"), ("12_subject_materials.png", "Subject workspace: study materials"),
+    ("13_unit_workspace.png", "Unit workspace"),
+    ("14_topic_learning.png", "Topic learning page (standard level)"), ("15_topic_exam_level.png", "Topic learning page (exam-oriented level)"),
+    ("16_topic_tutor_answer.png", "Context-aware tutor answering from the notes"),
+    ("17_practice_flashcards.png", "Practice: flashcards"), ("18_practice_quiz.png", "Practice: multiple-choice quiz"),
+    ("19_planner.png", "Study planner"), ("20_revision.png", "Revision: topics due and why"),
+    ("21_revision_session.png", "Revision session with self-review"),
+    ("22_progress.png", "My Progress: coverage and study activity"), ("23_progress_subject_detail.png", "My Progress: subject, unit and topic detail"),
+    ("24_settings.png", "Settings: study preferences and revision intervals"), ("25_tutor.png", "Ask Tutor page"),
+    ("26_syllabus_review.png", "Syllabus import: structure review editor"), ("27_dashboard_dark.png", "Dashboard (dark theme)"),
+    ("28_mobile_dashboard.png", "Dashboard on a 390 px phone"), ("29_mobile_topic.png", "Topic page on a 390 px phone"),
+    ("30_tablet_subject.png", "Subject workspace on an 820 px tablet"),
+]
+
+DIAGRAMS = [
+    ("01_system_architecture.png", "System architecture"), ("02_high_level_workflow.png", "High-level workflow"),
+    ("03_dfd_level0.png", "Data flow diagram, level 0"), ("04_dfd_level1.png", "Data flow diagram, level 1"),
+    ("05_dfd_level2_ingestion.png", "DFD level 2: ingestion and structure extraction"),
+    ("06_dfd_level2_learning.png", "DFD level 2: topic learning"), ("07_uml_class_diagram.png", "UML class diagram"),
+    ("08_sequence_material_upload.png", "Sequence diagram: material upload and processing"),
+    ("09_sequence_topic_learning.png", "Sequence diagram: learning a topic"), ("10_use_case_diagram.png", "Use-case diagram"),
+    ("11_er_diagram.png", "Entity-relationship diagram"), ("12_flowchart_tutor_answer.png", "Flowchart: tutor answer with relevance thresholds"),
+    ("13_flowchart_daily_plan.png", "Flowchart: daily plan generation"), ("14_flowchart_spaced_revision.png", "Flowchart: spaced revision"),
+    ("15_state_topic_progress.png", "State diagram: topic progress"),
 ]
 
 

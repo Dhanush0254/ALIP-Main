@@ -127,8 +127,10 @@ export function Drawer({
   side = "right",
   children,
   className,
+  bodyClassName,
   hideTitle,
 }: {
+  bodyClassName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
@@ -146,8 +148,8 @@ export function Drawer({
           className={cn(
             "glass-strong fixed inset-y-0 z-[61] flex w-[min(100vw,28rem)] flex-col bg-popover shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-300 data-[state=closed]:duration-200",
             side === "right"
-              ? "right-0 rounded-l-3xl data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right"
-              : "left-0 rounded-r-3xl data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
+              ? "right-0 border-l border-border data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right"
+              : "left-0 border-r border-border data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
             className,
           )}
         >
@@ -164,7 +166,7 @@ export function Drawer({
               </Button>
             </Dialog.Close>
           </div>
-          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+          <div className={cn("scrollbar-thin min-h-0 flex-1 overflow-y-auto p-5", bodyClassName)}>{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

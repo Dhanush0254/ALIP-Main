@@ -1,89 +1,111 @@
-"""Appendices A (important code), B (installation and user guide) and C (additional screens)."""
+"""Appendices A (important code), B (installation and user guide) and C (additional screens) - ALIP v2."""
 
 import os
+import re
 
 from . import facts as F
 from .blocks import B, CODE, FIG, H1, H2, N, P, TAB
 
+# project root (8.ProjectCode); facts.CODE is the code-statistics dict in version 2, so derive the path from facts.DOCS
+ROOT = os.path.dirname(F.DOCS)
+
 
 def src(rel, start=None, end=None):
     """Lines start..end (1-based, inclusive) of a project file, read from disk so the listing is always the real code."""
-    with open(os.path.join(F.CODE, rel), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
         lines = f.read().replace("\r\n", "\n").rstrip("\n").split("\n")
     a = (start or 1) - 1
     b = end or len(lines)
     return "\n".join(lines[a:b])
 
 
+def func(rel, name, max_lines=60):
+    """Source of a top-level function `name` (decorators included), read from disk; returns (code, first, last line)."""
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        lines = f.read().replace("\r\n", "\n").split("\n")
+    start = next(i for i, l in enumerate(lines) if re.match(rf"(async )?def {re.escape(name)}\(", l))
+    while start > 0 and lines[start - 1].startswith("@"):
+        start -= 1
+    end = start + 1
+    while end < len(lines) and (lines[end].strip() == "" or lines[end].startswith((" ", "\t", ")"))):
+        end += 1
+    while lines[end - 1].strip() == "":
+        end -= 1
+    end = min(end, start + max_lines)
+    return "\n".join(lines[start:end]), start + 1, end
+
+
 def code_blocks():
-    return [
-        H1("APPENDIX A: IMPORTANT CODE"),
-        P("The listings are copied from the repository (`8.ProjectCode`) in the state in which the results of this report were measured and are read from the files when this document is built. "
-          "Only the most important functions are shown; the quiz generator and the database schema are described in Chapters 5 and 6."),
-        H2("A.1 Chunking (`utils/text_extraction.py`, lines 58-74)"),
-        CODE(src("utils/text_extraction.py", 58, 74), 8),
-        H2("A.2 Index and retrieval (`utils/rag_engine.py`, lines 26-57)"),
-        P("`build_index` fits the TF-IDF vectoriser on the chunks of one user; `retrieve` scores a query by cosine similarity and drops zero scores."),
-        CODE(src("utils/rag_engine.py", 26, 57), 7.5),
-        H2("A.3 Extractive answer and generation (`utils/rag_engine.py`, lines 59-101)"),
-        P("`_extractive_answer` selects the best sentences; `generate_answer` calls the language model first when a key is given and falls back to the extractive answer."),
-        CODE(src("utils/rag_engine.py", 59, 101), 7.5),
-        H2("A.4 The ask and roadmap endpoints (`backend/main.py`, lines 297-321 and 400-430)"),
-        CODE(src("backend/main.py", 297, 321) + "\n\n" + src("backend/main.py", 400, 430), 7.5),
+    out = [H1("APPENDIX A: IMPORTANT CODE"),
+           P("The listings are read from the repository (`8.ProjectCode`) when this document is built, so they are always the code that produced the results of this report. Five functions that carry "
+             "the main ideas are shown, each limited to about 30 lines; line numbers refer to the files at build time.")]
+    items = [
+        ("backend/deps.py", "owned", "Every row is fetched through this helper: a row of another user is reported as not found, which is how data isolation is enforced on all id-addressed routes."),
+        ("backend/services/extraction.py", "chunk_pages", "Sentence- and line-aware chunking with whole-sentence overlap that never crosses a page."),
+        ("backend/services/retrieval.py", "retrieve", "Retrieval in the current subject with the topic and unit boosts, widened to the semester only when the subject has nothing relevant."),
+        ("backend/services/learning.py", "tutor_answer", "The tutor's retrieval with the relevance thresholds, the stricter threshold for other subjects, and the LLM / offline paths."),
+        ("backend/services/planner.py", "generate_plan", "Filling a day with the highest-scoring topics within the time budget, the task limit and two tasks per subject."),
     ]
+    for i, (rel, name, why) in enumerate(items, 1):
+        code, a, b = func(rel, name, 22)
+        full, _, b_full = func(rel, name, 400)
+        note = "" if b == b_full else f" The first {b - a + 1} of {b_full - a + 1} lines are shown."
+        out += [H2(f"A.{i} `{name}` ({rel}, lines {a}-{b_full})"), P(why + note), CODE(code, 7.2)]
+    return out
 
 
 def guide_blocks():
     return [
         H1("APPENDIX B: INSTALLATION AND USER GUIDE"),
         H2("B.1 Requirements"),
-        B(f"A Windows PC (the build machine was an {F.ENV['cpu']} with {F.ENV['ram']} and no GPU; these are not stated minimums), Python 3.11 or newer (built with {F.ENV['python']}), Node.js 20 or newer (24.19 was used) and a current browser (Chrome was used).",
-          "An internet connection for the first installation only. No other service is needed: the default answer mode is offline."),
-        H2("B.2 Installation and start"),
-        N("Open the folder `8.ProjectCode` and double-click `run.bat`. On the first run it creates the virtual environment `venv`, installs `backend\\requirements.txt` (which includes the root `requirements.txt`: Flask, scikit-learn, NumPy, pypdf, python-docx, FastAPI, uvicorn, python-multipart and itsdangerous) and runs `npm install` in `frontend`.",
-          "It then opens two windows: the backend (`uvicorn backend.main:app` on `127.0.0.1:8301`, health check at `http://localhost:8301/api/health`, interactive API documentation at `/api/docs`) and the frontend (Vite on `http://localhost:5301`).",
-          "Open `http://localhost:5301` in the browser. Register an account (or use the demo account below) and start with the Upload screen.",
-          "To stop, close the two server windows. Ports and the cookie-signing secret are read from `.env` (copy `.env.example`; `.env` is not stored in version control)."),
-        P("Manual start: `venv\\Scripts\\python -m uvicorn backend.main:app --port 8301` in `8.ProjectCode`, and `npm install` then `npm run dev` in `frontend` (`npm run build` runs the type check and the production build). "
-          "The original Flask interface starts with `venv\\Scripts\\python app.py` at `http://127.0.0.1:5000`; both interfaces share `instance/app.db`."),
-        TAB("Settings in `.env` and the demo account", ["Key or field", "Meaning or value"],
-            [["`BACKEND_PORT`, `FRONTEND_PORT`", "8301 and 5301 by default; the Vite proxy sends `/api` from the frontend port to the backend port"],
-             ["`SECRET_KEY`", "Signs the session cookie; change it for any use beyond a local demo"],
-             ["`ANTHROPIC_API_KEY`", "Optional. When set (and `pip install anthropic` has been run) answers are written by Claude from the retrieved passages; if a call fails the extractive answer is used"],
-             ["Demo account", "URL `http://localhost:5301`, username `demo`, password `Demo@1234`. It exists in the local `instance/app.db`; with a fresh database register it again or register any account (there is no administrator)."]],
-            widths=[2.1, 4.6], align=["l", "l"], size=10),
-        H2("B.3 Using the screens"),
-        TAB("User guide", ["Screen (route)", "How to use it"],
-            [["Landing, Login, Register (`/`, `/login`, `/register`)", "Register with a username, a password and optional interests, then log in; the application opens on the Upload screen."],
-             ["Upload (`/app/upload`)", "Drop or choose a PDF, DOCX or TXT file (up to 16 MB), type a subject and press *Upload & process*. The result card lists the detected topics and chunks indexed. Try `sample_data/sample_notes_data_structures.txt` first."],
-             ["Documents (`/app/documents`)", "Lists every upload with subject, topics, chunks and date; search by name, subject or topic; *Generate quiz* starts a quiz and the bin button deletes the document."],
-             ["Ask (`/app/ask`)", "Type a question and press *Ask* or Ctrl+Enter. The answer is shown with the sources (file, passage, match score); the right panel keeps the last ten questions."],
-             ["Quiz (`/app/quiz`)", "Choose a document, answer five fill-in-the-blank questions and press *Submit quiz*; the result page shows the score and the correct term and topic of every question."],
-             ["Roadmap and Dashboard (`/app/roadmap`, `/app`)", "The roadmap ranks topics by quiz accuracy: High below 50 %, Medium below 80 %, Low otherwise. The dashboard shows counts, accuracy per subject and the latest documents; the sun and moon button switches theme."]],
-            widths=[1.9, 4.8], align=["l", "l"], size=9.5),
-        H2("B.4 Running the tests, measurements and screenshots"),
-        CODE(r"""venv\Scripts\python -m pip install pytest==8.3.3 httpx==0.27.2   :: once
-venv\Scripts\python -m pytest -q                                 :: 84 tests, temporary database
-venv\Scripts\python scripts\smoke_test.py                        :: 24 live API checks (backend running)
-python scripts\fetch_corpus.py ; venv\Scripts\python scripts\run_experiments.py   :: corpus, experiments\results.json
-venv\Scripts\python scripts\serve_scratch.py --data <folder> --port 8301 ; ... scripts\measure_api.py
-python scripts\capture_screens.py --rich --responsive ; python scripts\make_figures.py ; python scripts\make_diagrams.py""", 8),
-        P("Use `serve_scratch.py` for measurements and screenshots so that `instance/app.db` is not changed. `scripts/dense_baseline.py` (optional, separate environment with `fastembed`) writes the dense similarity matrix for the reference rows."),
+        B(f"A Windows, Linux or macOS computer (built and measured on an {F.ENV['cpu']} with {F.ENV['ram']} RAM and no GPU; these are not stated minimums).",
+          f"Python 3.11 or newer (built with {F.ENV['python']}) and Node.js 20 or newer (built with {F.ENV['node']}); a current browser.",
+          "Optional: an Anthropic API key for AI-written lessons and tutor answers. Without it every feature works offline."),
+        H2("B.2 Installation"),
+        N("Open a terminal in `8.ProjectCode`.",
+          "Copy `.env.example` to `.env` and set `SECRET_KEY` to a long random value (`python -c \"import secrets; print(secrets.token_urlsafe(48))\"`). Optionally set `ANTHROPIC_API_KEY`.",
+          "On Windows run `run.bat`. It creates `venv`, installs `backend/requirements.txt` when a package is missing, installs the front-end packages on first run and opens the backend (port 8301) and the frontend (port 5301) in two windows.",
+          "Without `run.bat`: `python -m venv venv`, `venv\\Scripts\\python -m pip install -r backend\\requirements.txt`, `venv\\Scripts\\python -m uvicorn backend.main:app --port 8301`, then in `frontend/`: `npm install` and `npm run dev`.",
+          "Open http://localhost:5301. The database `instance/app.db` is created (or upgraded from version 1) automatically.",
+          "Production: `cd frontend && npm run build`, then start only the backend; it serves the built front end on port 8301. Put it behind HTTPS and set `COOKIE_SECURE=1`."),
+        TAB("Configuration in `.env`", ["Key", "Meaning", "Default"], [
+            ["BACKEND_PORT / FRONTEND_PORT", "Ports of the API and the development front end", "8301 / 5301"],
+            ["SECRET_KEY", "Signs the session cookie; must be changed for any real deployment", "change-me (a warning is logged)"],
+            ["COOKIE_SECURE", "1 marks the cookie Secure (HTTPS only)", "0"],
+            ["MAX_UPLOAD_MB", "Size limit per uploaded file", "20"],
+            ["ANTHROPIC_API_KEY / ANTHROPIC_MODEL", "Enable the language model / choose the model", "unset / claude-opus-5-5"],
+            ["ALIP_DATABASE / ALIP_UPLOAD_FOLDER", "Database file and upload folder", "instance/app.db / uploads"],
+            ["LOG_LEVEL", "Logging level", "INFO"],
+        ], widths=[2.2, 3.0, 1.5], align=["l", "l", "l"], size=8.5),
+        H2("B.3 First use: setting up the semester"),
+        N("**Register** with a username, display name and password (at least eight characters with a letter and a number). A new account lands on the setup wizard.",
+          "**Semester.** Enter the semester name, number, academic year and dates.",
+          "**Timetable.** Upload the college timetable (PDF, photo, Word or text). Check the extracted subjects (codes, faculty, theory or lab) and the class slots (day, start, end, subject, type, room); correct or delete rows, add missing ones, then save. \"Enter it manually\" skips the upload.",
+          "**Subjects.** Confirm the list, add missing subjects and their exam dates.",
+          "**Syllabus.** For each subject open \"Add syllabus\", upload the syllabus or paste its text, review the units and topics in the editor (rename, add, delete, reorder, move topics, edit subtopics) and save."),
+        H2("B.4 Daily use"),
+        B("**Dashboard.** Shows today's plan with the reason for each task, priority recommendations, upcoming exams, today's classes and how many topics need revision. Start opens the topic page; Done, Skip and the menu (reschedule, change minutes) update the plan.",
+          "**Notes.** Upload notes on the subject, unit or topic page where they belong (several files at once, photos of handwritten pages are read by OCR). The list shows the processing status; use Rename, Replace file, Reprocess or Delete from the row menu.",
+          "**Learning a topic.** Choose a level (Standard, Simple, Beginner, Detailed, Exam-oriented, Examples). Each section says whether it comes from your notes. Use Simpler or Example to ask the tutor about a section, Save to keep it, and the bar at the bottom to mark the topic understood or confusing.",
+          "**Tutor.** Ask in the panel on the topic, unit or subject page; the tutor already knows the context. Answers list the source file and page. If the notes do not cover the question, the offline tutor says so.",
+          "**Practice.** Flashcards, a multiple-choice quiz (graded on the server; a score below 50 % marks the topic for revision), short-answer questions, key concepts, summary and revision notes.",
+          "**Revision.** The Revision page lists topics that are due and why. Revise, then rate your recall: Again, Hard, Good or Easy; the next date is shown before you choose.",
+          "**Planner and settings.** The planner shows any day and the week, lets you re-plan a day and add topics by hand. Set your study minutes per weekday, the maximum tasks per day and the revision intervals in Settings."),
         H2("B.5 Troubleshooting"),
-        TAB("Common problems", ["Symptom", "Cause and fix"],
-            [["The page shows an error or loads nothing after login", "The backend is not running on port 8301. Start it (B.2) and check `http://localhost:8301/api/health`."],
-             ["Upload is refused, or a quiz says there is not enough content, or submit says there is no active quiz", "Only PDF, DOCX and TXT up to 16 MB are accepted; a quiz needs a longer document; after a restart generate a new quiz."],
-             ["Upload succeeds but reports that no readable text could be extracted", "The PDF has no text layer (a scan) or is empty. The platform has no OCR; use a text version of the file."],
-             ["Answers look unrelated to the question", "The question shares only a general word with the notes (there is no relevance threshold). Rephrase with words used in the notes."],
-             ["Port already in use; scripts slow on `localhost`", "Change the port in `.env` and restart. Use `127.0.0.1` in scripts: on the test machine `localhost` added about two seconds per request."]],
-            widths=[2.4, 4.3], align=["l", "l"], size=9.5),
+        TAB("Common problems", ["Symptom", "Cause and remedy"], [
+            ["\"Can't reach the server\"", "The backend is not running on port 8301; start it (run.bat or uvicorn)."],
+            ["A file shows \"Couldn't read text\"", "A scan or photo that OCR could not read; upload a clearer, well-lit scan or a typed copy, then Reprocess."],
+            ["Lesson: no material linked", "Upload notes to the topic (or its unit or subject); the lesson is rebuilt automatically."],
+            ["The plan is empty", "No study time is set for that weekday, no syllabus has been imported, or nothing needs attention."],
+            ["Old uploads are missing from topics", "Files from version 1 appear under \"Unsorted materials\" on My Subjects; move each one to its subject, unit or topic."],
+        ], widths=[2.1, 4.6], align=["l", "l"], size=8.5),
     ]
 
 
 def screens_blocks():
     s = F.shot
 
-    def one(name, cap, base=5.2, h=3.2):
+    def one(name, cap, base=5.4, h=3.4):
         return FIG(s(name), cap, F.shot_w(s(name), base, h))
 
     def pr(a, ca, b, cb, w=3.1):
@@ -91,13 +113,12 @@ def screens_blocks():
 
     return [
         H1("APPENDIX C: ADDITIONAL SCREENS"),
-        P("These captures complement Chapter 8. Desktop screens are 1440 x 900 pixels; the responsive screens are 360 x 780 and 768 x 1024 pixels. All were taken from the running application "
-          "against a scratch database; the quiz answers behind the dashboard and roadmap were scripted (Section 8.2)."),
-        pr("01_landing-light.png", "Landing page, light theme.", "02_landing-dark.png", "Landing page, dark theme.", 2.95),
-        pr("03_login.png", "Login screen.", "04_register.png", "Registration screen with the form filled.", 2.95),
-        pr("05_upload-ready.png", "Upload screen with the sample notes chosen, before pressing Upload & process.",
-           "10_quiz-picker.png", "Quiz screen: a button to start a quiz on each document.", 2.95),
-        one("14_dashboard-dark.png", "Dashboard in the dark theme.", 4.4, 2.8),
-        ("pair", [(s("15_mobile-dashboard.png"), "Dashboard on a 360 x 780 phone."), (s("16_mobile-ask.png"), "Ask screen on a phone."),
-                  (s("17_tablet-roadmap.png"), "Roadmap on a 768 x 1024 tablet."), (s("18_mobile-roadmap-dark.png"), "Roadmap on a phone, dark theme.")], 1.5),
+        P("These captures complement Chapter 8; the landing, sign-in, registration and Ask Tutor pages are listed in docs/screenshots. Desktop screens are 1440 x 900 pixels; the responsive screens are 390 x 844 (phone) and 820 x 1180 (tablet). All were taken from the running "
+          "application against a scratch database. The account was filled through the application itself, except fourteen days of past study sessions, which were inserted into the scratch "
+          "database so that the activity chart has data (Section 8.2)."),
+        pr("04_dashboard_first_run.png", "A new account's dashboard sends the student to setup.", "05_setup_semester.png", "Setup wizard, step 1: semester details.", 3.0),
+        pr("08_semester_timetable.png", "My Semester: the saved weekly timetable, coloured by subject.", "09_semester_exams.png", "My Semester: examinations, each linked to a subject or the whole semester.", 3.0),
+        pr("13_unit_workspace.png", "Unit workspace with unit materials and a unit tutor.", "24_settings.png", "Settings: study minutes per weekday, task limit, revision intervals, AI status.", 3.0),
+        pr("27_dashboard_dark.png", "Dashboard in the dark theme.", "30_tablet_subject.png", "Subject workspace at 820 px (tablet).", 3.0),
+        pr("28_mobile_dashboard.png", "Dashboard on a 390 px phone with the bottom navigation.", "29_mobile_topic.png", "Topic page on a phone; the tutor opens in a drawer.", 2.3),
     ]

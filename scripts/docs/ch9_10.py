@@ -1,281 +1,233 @@
-"""Novelty, contributions, scope, limitations, walkthroughs, decisions, conclusion (Chapter 9) and future scope (Chapter 10)."""
+"""Novelty, contributions, scope, limitations, walkthroughs, decisions, conclusion (Chapter 9) and future scope (Chapter 10). Version 2."""
 
 import os
+import re
 
 from . import facts as F
 from .blocks import B, CODE, FIG, H1, H2, H3, N, P, TAB
 from .ch8 import OBJECTIVES, objective_rows
 
 SHIPPED = F.SHIPPED
+PROJECT = os.path.dirname(F.DOCS)  # 8.ProjectCode (F.CODE now holds the v2 code statistics)
 
 
 def src(rel, start=None, end=None):
     """Lines start..end (1-based, inclusive) of a source file of 8.ProjectCode, for code listings."""
-    lines = open(os.path.join(F.CODE, rel), encoding="utf-8").read().replace("\r\n", "\n").split("\n")
+    lines = open(os.path.join(PROJECT, rel), encoding="utf-8").read().replace("\r\n", "\n").split("\n")
     return "\n".join(lines[(start or 1) - 1:end or len(lines)]).rstrip("\n")
 
 
-def h(name, k):
-    return F.hit(name, k)
+def fn_src(rel, name, max_lines=40):
+    """Source of a top-level function `name` in a file (up to the next top-level definition), trimmed to max_lines."""
+    lines = open(os.path.join(PROJECT, rel), encoding="utf-8").read().replace("\r\n", "\n").split("\n")
+    start = next(i for i, l in enumerate(lines) if re.match(rf"(async )?def {name}\(", l))
+    end = start + 1
+    while end < len(lines) and not re.match(r"(def |async def |class |@|[A-Z_]+ = |# )", lines[end]):
+        end += 1
+    body = lines[start:end]
+    while body and not body[-1].strip():
+        body.pop()
+    if len(body) > max_lines:
+        body = body[:max_lines] + ["    # ... (listing shortened)"]
+    return "\n".join(body)
+
+
+def r3(x):
+    return f"{x:.3f}"
+
+
+S, TT, TU, L, PL = F.SYL, F.TT, F.TUTOR, F.LESSON, F.PLAN
+SUB, SEM, TOP = F.SRET["subject"], F.SRET["semester"], F.SRET["topic"]
+V1 = F.RET[SHIPPED]
 
 
 # ------------------------------------------------------------------ document 9
 def novelty_blocks():
-    cm = F.CMP["4"]
     return [
-        H2("2.1 What is new, and what is not"),
-        P("This project does not propose a new retrieval or compression algorithm. TF-IDF [7], cosine similarity, extractive sentence selection and cloze questions are standard techniques, and the structure of retrieve, compress and generate is the one that the base paper [1] "
-          "and the earlier work on retrieval-augmented generation [4] describe. What is new is the combination and the target: a platform that takes a student's own documents (syllabi, notes, question banks), turns them into a searchable repository, answers questions from them with the source shown, "
-          "turns the same material into quizzes, and converts quiz results into a priority roadmap and a dashboard, all in one application that runs offline on a laptop. A second contribution is the evaluation, which measures how each stage behaves and reports the gaps."),
-        H2("2.2 Difference from the base paper and the supporting papers"),
-        TAB("The project against the base paper [1] and the two supporting papers [2], [3]", ["Dimension", "SAC-RAG [1]", "TutorLLM [2] and LLM assessment RAG [3]", "This project"],
-            [["Problem", "Cheaper and more accurate RAG for multi-hop question answering", "Course-grounded tutoring: [2] adds knowledge tracing to RAG for learning recommendations; [3] applies RAG to assessment in higher education",
-              "A student's own documents turned into grounded Q&A, quizzes, roadmap and dashboard"],
-             ["Data", "HotpotQA, 2WikiMultiHopQA, MuSiQue", "Course material (see the papers)", "Documents uploaded by the user; evaluated on a six-subject notes corpus"],
-             ["Retrieval", "Question-type routing: BM25 + dense + reranker, dense, or sub-question decomposition", "Retrieval over course content", "TF-IDF cosine over 180-word chunks (BM25 and dense measured as references)"],
-             ["Compression", "LLM evidence extraction", "Not the focus", "Extractive sentence selection"],
-             ["Generator", "gpt-5-mini", "LLM", "Offline extractive answer; optional Claude call, not measured"],
-             ["Personalisation", "None", "Knowledge tracing [2]; assessment feedback [3]", "Quiz accuracy per topic mapped to High, Medium or Low priority"],
-             ["Deliverable", "A method and an ablation study", "Methods; their evaluations are not used here", "A working web application, a test suite and an evaluation harness"]],
-            widths=[0.9, 1.8, 2.0, 2.0], align=["l", "l", "l", "l"], size=9),
-        P("The batch documents name SAC-RAG [1] as the base paper. The project adopts its structure and its vocabulary: retrieve, compress, generate, three question types and the measurement of tokens against quality. "
-          "It does not implement the question classifier, the type-specific retrieval or the LLM compression of [1]. The supporting papers [2] and [3] were read for their problem setting (grounded tutoring and assessment) and not for numbers; "
-          "none of their results is used in the evaluation."),
-        H2("2.3 Mapping of ideas to the implementation"),
-        TAB("Where each idea of the base paper stands in the code", ["Idea in [1]", "Status in the project", "Where"],
-            [["Retrieve evidence from an external knowledge base", "Implemented (TF-IDF, per-user index)", "`utils/rag_engine.py`, `RAGEngine.retrieve`"],
-             ["Lexical plus dense retrieval", "Not in the product; measured as a reference (Hit@4 " + f"{h('hybrid_bm25_dense', 4):.3f})", "`scripts/run_experiments.py`, `scripts/dense_baseline.py`"],
-             ["Question classifier (fact, definition, reasoning)", "Not implemented; questions typed by hand to analyse results", "`scripts/eval_questions.py`"],
-             ["Sub-question decomposition for reasoning questions", "Not implemented", "none"],
-             ["Context compression before generation", "Partly: extractive sentence selection, " + f"{cm['token_reduction_pct']:.1f} % fewer words", "`RAGEngine._extractive_answer`"],
-             ["Answer generation from the compressed context", "Extractive text, or Claude when a key is configured", "`generate_answer`, `_llm_answer`"],
-             ["Ablation of each component", "Applied to this project: retriever, chunk size, k, compression, threshold", "`experiments/results.json`"]],
-            widths=[2.4, 2.6, 1.9], align=["l", "l", "l"], size=9.5),
-        H2("2.4 Standard components and project-specific elements"),
-        TAB("Standard components and project-specific elements", ["Element", "Standard or project-specific", "Comment"],
-            [["TF-IDF vectors, cosine similarity, BM25 [6], LSA [8]", "Standard", "scikit-learn [16] and a small BM25 implementation for the comparison"],
-             ["Word-window chunking with overlap", "Standard", "180 words, 30 overlap; every evidence fragment of the corpus stays inside a chunk"],
-             ["Heading rules for subject and unit, TF-IDF topics", "Project-specific", "Fast and offline; unit recall 36 of 36 for \"Unit n:\" headings, 0 of 5 for Roman-numeral headings"],
-             ["Citation of file, passage number and match score with every answer", "Project-specific", "Displayed on the Ask screen as an expandable list"],
-             ["Cloze quiz from TF-IDF terms of the student's own document", "Project-specific", f"{F.AUDIT['summary']['acceptable']} of {F.AUDIT['summary']['n']} reviewed questions acceptable"],
-             ["Roadmap from per-topic quiz accuracy (50 and 80 thresholds)", "Project-specific", "Tested at the boundaries; no schedule or knowledge-tracing model"],
-             ["Evaluation corpus, 72 questions, gold-evidence metric", "Project-specific", "Reproducible; pinned Wikipedia revisions"],
-             ["FastAPI service over unchanged Flask-era modules, React interface", "Project-specific", "The same `utils/` code serves both interfaces"],
-             ["Measured trade-offs: retriever, compression, abstention threshold", "New measurement", "Section 8.3 to 8.5 of the report"]],
-            widths=[2.7, 1.3, 2.9], align=["l", "c", "l"], size=9.5),
+        H2("2.1 What the base paper does"),
+        P("SAC-RAG [1] improves retrieval-augmented question answering in three steps: a language model classifies each question as fact, definition or reasoning (92.0 % accuracy on 300 labelled questions); each type gets its own "
+          "retrieval strategy (BM25 plus dense retrieval with re-ranking for facts, dense retrieval for definitions, decomposition into sub-questions for reasoning); and a language model compresses the retrieved context before "
+          "the answer is written. On HotpotQA it raises exact match from 0.560 to 0.611 and cuts tokens by 38-58 %, at the price of extra model calls (about 27.8 s per question)."),
+        H2("2.2 What is standard in ALIP"),
+        B("TF-IDF retrieval with cosine similarity [7] and the idea of retrieval-augmented answering [4].",
+          "Extractive selection of the sentences closest to a question, kept from version 1.",
+          "Spaced revision with growing intervals, a long-known technique also used in the batch survey [19].",
+          "FastAPI, React and SQLite as the application stack."),
+        H2("2.3 What is new"),
+        TAB("Novelty of ALIP v2 against the base paper and version 1", ["Aspect", "SAC-RAG [1]", "ALIP v1", "ALIP v2 (this work)"],
+            [["What retrieval adapts to", "Question type", "Nothing (all of a user's notes)", "Academic scope: topic, unit, subject, semester, with honest widening"],
+             ["Where the structure comes from", "-", "TF-IDF keywords of a document", "The student's own syllabus and timetable, parsed and confirmed on a review screen"],
+             ["Knowing when not to answer", "Not addressed", "No threshold (3/12 off-topic refused)", f"Scope-dependent thresholds ({TU['off_topic_refused']}/12 refused, no in-scope loss)"],
+             ["Honesty of generated text", "-", "Answers from notes, no label", f"Every section labelled notes / syllabus / supplementary; offline lessons {F.pct(L['grounding_fidelity'])} verbatim from the notes"],
+             ["Learning loop", "-", "Quiz -> roadmap of keywords", "Topic states, learning signals, spaced revision, daily plan with reasons"],
+             ["Cost", "Extra LLM calls per question", "Offline", "Offline by default; LLM optional; generated content cached by source hash"]],
+            widths=[1.3, 1.5, 1.6, 2.3], align=["l", "l", "l", "l"], size=8.5),
+        P("The central idea that is new is to treat the student's academic structure as the context of every AI operation. A question asked on a topic page is answered from that topic's notes first; a lesson is built from the notes "
+          "attached to the topic and the syllabus subtopics; a plan is built from topic states, exam dates and the student's own available minutes. The base paper adapts retrieval to the form of a question; ALIP adapts it to where "
+          "the student is in the syllabus."),
     ]
 
 
 def contribution_blocks():
-    cm = F.CMP["4"]
-    return [
-        P("The contributions, in the order in which the evidence supports them, are:"),
-        N("**An integrated learning platform for a student's own material.** One application ingests PDF, DOCX and TXT files, builds a knowledge repository with detected subjects, units and topics, answers questions from it with the source file, passage and match score, "
-          "generates quizzes from the same documents and turns the results into a priority roadmap and a dashboard. It runs on one CPU-only PC with one command (`run.bat`).",
-          f"**Grounded question answering that works offline.** The extractive mode returns only sentences of the notes (answer words found in the retrieved chunks: 100 %) at a median of {F.API['ask']['median_ms']:.0f} ms per question over 672 chunks; an optional Claude call is used when a key is configured, with a silent fall-back to the extractive answer.",
-          "**A web interface and API designed for study use.** Fourteen JSON endpoints, per-user data isolation, a React interface with light and dark themes that is usable at 360 pixels, and a document, quiz and roadmap workflow that needs no training of models.",
-          f"**A reproducible evaluation of every stage.** A pinned six-subject corpus of {F.CORPUS['words']:,} words, 72 typed questions with gold evidence, scripts for retrieval, compression, abstention, document analysis, quiz quality and latency, and {F.TESTS['tests']} automated tests, all regenerated by commands listed in Appendix B.",
-          f"**Measured guidance for the next version.** BM25 plus dense retrieval raises Hit@4 from {h(SHIPPED, 4):.3f} to {h('hybrid_bm25_dense', 4):.3f}; a relevance threshold of 0.12 to 0.15 would refuse 75 to 83 % of off-topic questions at a 1 to 4 % cost; "
-          f"extractive compression removes {cm['token_reduction_pct']:.1f} % of the words but lowers answer-key recall by {100 * (cm['key_in_ctx'] - cm['key_in_ans']):.1f} points.",
-          "**An honest account of what is not achieved.** The semantic embeddings, learned compression, revision schedule and coverage analytics named in the objectives are reported as gaps, with the evidence for each."),
-    ]
+    return [N(
+        f"**A semester-aware learning workflow** - timetable, semester, subjects, syllabus, units, topics, notes, learning, tutor, progress, revision and daily plan - implemented end to end with {F.API_ENDPOINTS} API endpoints, "
+        f"{F.CODE['tables']} database tables and {len(F.SCREENS)} measured screens.",
+        f"**Parsers for real academic documents with a review step**: a syllabus parser for UNIT/Module/Chapter layouts ({S['units_gold']}/{S['units_gold']} units, item F1 {r3(S['items_micro']['f1'])} on eight labelled syllabi) "
+        f"and a timetable parser for DOCX, PDF, text and images ({TT['correct']}/{TT['gold_entries']} slots), both producing editable drafts.",
+        f"**Scope-aware retrieval and a tutor that refuses**: topic/unit/subject boosts and relevance thresholds raise Hit@4 from {r3(V1['hit']['4'])} (v1) to {r3(SUB['hit4'])} on the subject page and off-topic refusals from 3/12 to {TU['off_topic_refused']}/12.",
+        f"**Grounded, labelled, cached learning content**: lessons at six levels and six practice resources, {F.pct(L['grounding_fidelity'])} of offline lesson sentences verbatim from the notes, regenerated only when the notes change.",
+        f"**Transparent personalisation**: five topic states that never declare mastery automatically, a configurable spaced-revision ladder and a planner whose every task states its reason, verified on {PL['checks']['plans']} random learning states.",
+        f"**A reproducible evaluation** of every stage ({F.TESTS['tests']} automated tests, `run_experiments_v2.py`, screenshots script), including the gaps that remain.")]
 
 
-# ------------------------------------------------------------------ document 10
 def scope_blocks():
     return [
         H2("1.1 In scope"),
-        P("The scope is what the delivered system does and was tested to do. Each item exists in the code base and has the evidence named in the last column."),
-        TAB("Features in scope", ["No.", "Feature", "Where", "Evidence"],
-            [["1", "Registration, login, logout and a signed session cookie; users see only their own data", "`/api/auth/*`, `current_user`", "Security tests; cross-user test"],
-             ["2", "Upload of PDF, DOCX and TXT files up to 16 MB with a subject label", "`POST /api/documents`", "Upload tests; latency in Section 8.8"],
-             ["3", "Text extraction, cleaning, 180-word chunking, subject and unit hints, up to 12 topics", "`utils/text_extraction.py`", "15 extraction tests; Section 8.6"],
-             ["4", "Per-user TF-IDF index and retrieval of the top four chunks", "`utils/rag_engine.py`", "Section 8.3"],
-             ["5", "Answer from the notes with sources, history of the last ten questions", "`POST /api/ask`, `GET /api/ask/history`", "Sections 8.4, 8.5, 8.11"],
-             ["6", "Five-question cloze quiz per document, server-side grading, results stored per topic", "`/api/quiz/*`", "Section 8.7; API tests"],
-             ["7", "Priority roadmap from quiz accuracy per topic", "`GET /api/roadmap`", "Boundary tests; screen in Section 8.2"],
-             ["8", "Dashboard with counts, subject-wise accuracy and recent documents", "`GET /api/dashboard`", "Screen in Section 8.2"],
-             ["9", "React interface, light and dark themes, responsive layout; original Flask interface", "`frontend/`, `app.py`", "Build and Playwright checks"],
-             ["10", "Optional Claude answers when `ANTHROPIC_API_KEY` is set", "`RAGEngine._llm_answer`", "Fall-back tested with a stub; real calls not measured"]],
-            widths=[0.4, 2.9, 1.9, 1.5], align=["c", "l", "l", "l"], size=9),
+        B("One student's academic life over one or more semesters: semester dates, exams, timetable, subjects, syllabus structure, notes, learning, progress, revision and daily planning.",
+          "Documents: PDF (text layer and scanned pages via OCR), DOCX including tables, TXT/MD, PNG/JPG/WEBP photos of notes or timetables, up to 20 MB each.",
+          "Offline operation on a CPU-only PC; an optional language model (Claude) for richer lessons, tutor answers and parsing.",
+          "Web interface for desktop, tablet and phone, light and dark themes.",
+          "Data isolation between student accounts; local or single-server deployment."),
         H2("1.2 Out of scope"),
-        B("**Semantic (embedding) retrieval in the product.** Dense retrieval was measured only as a reference experiment.",
-          "**Question classification, adaptive retrieval and learned compression** of the base paper [1].",
-          "**Revision schedules and spaced repetition**, knowledge tracing [17], curriculum coverage and study velocity.",
-          "**OCR of scanned documents, handwriting, images and formulas.**",
-          "**Grading of free-text answers**; quizzes are four-option fill-in-the-blank only.",
-          "**Teacher or administrator roles**, shared classes, sharing of documents between students.",
-          "**Cloud deployment, HTTPS, e-mail and mobile applications.**",
-          "**Content moderation, plagiarism checks and fairness or accessibility audits.**")]
+        B("Teacher, administrator or institution roles; class-wide analytics; integration with a college ERP or LMS.",
+          "Automatic grading of exams, proctoring, or certification.",
+          "Video or audio lectures; handwriting recognition beyond what OCR provides.",
+          "A learned student model (knowledge tracing); recommendations are rule-based.",
+          "Mobile apps; offline use of the web app without the server."),
+    ]
 
 
 def assumption_blocks():
-    return [
-        P("The system and its evaluation rest on the following assumptions. Where an assumption is doubtful it is repeated as a limitation."),
-        N("A student uploads documents whose text can be extracted: PDF with a text layer, DOCX paragraphs or plain text, in English.",
-          "The questions a student asks use words that also occur in the notes; the retriever is lexical.",
-          "Subject and unit headings follow the patterns \"Subject:\", \"Course:\", \"Unit n:\" or \"Chapter n:\" with an Arabic numeral.",
-          "One user works on one PC on localhost; the backend trusts the frontend origin `http://localhost:5301`.",
-          "A quiz term (a TF-IDF keyword of the document) is a meaningful topic of revision.",
-          "The evaluation corpus of Wikipedia articles is a fair stand-in for lecture notes. This is an assumption: it was not tested on real notes.",
-          "Medians of timings on a shared i5 PC describe the order of magnitude of a laptop deployment."),
-    ]
+    return [B(
+        "Students upload their own syllabus and notes; ALIP does not supply course content.",
+        "A syllabus is organised in units (or modules/chapters) with topics written as lists; other layouts fall back to one unit for manual editing.",
+        "Timetables are tables or table-like text with days and times; every extraction is confirmed by the student.",
+        "The student's local date is sent by the browser, so plans follow the student's calendar.",
+        "Students set their status honestly; the system can suggest revision but does not override a manual choice.",
+        "A single server process serves one class or one student (index cache and login throttle are per process).")]
 
 
 def limitation_blocks():
-    sh = F.RET[SHIPPED]
-    return [
-        P("Each limitation is stated with its measured consequence and with what would address it. The identifiers L1 to L13 are used in the other chapters."),
-        TAB("Limitations", ["ID", "Limitation", "Consequence (measured)", "What would address it"],
-            [["L1", "Retrieval is lexical TF-IDF, not semantic", f"Hit@1 {h(SHIPPED, 1):.3f}, Hit@4 {h(SHIPPED, 4):.3f}; BM25 Hit@1 {h('bm25', 1):.3f}; BM25 + dense Hit@4 {h('hybrid_bm25_dense', 4):.3f}", "BM25 plus dense hybrid (Section 10.1)"],
-             ["L2", "No relevance threshold", "9 of 12 off-topic questions answered with unrelated sentences", "Refuse when the top-1 score is below about 0.12 to 0.15"],
-             ["L3", "Extractive answer is a fixed ~90 words and favours sentences that repeat the question", f"Answer-key recall {F.CMP['4']['key_in_ctx']:.3f} in chunks, {F.CMP['4']['key_in_ans']:.3f} in the answer; definitions {F.CMP['by_type_k4']['definition']['key_in_ans']:.3f}", "Answer-aware sentence selection or an LLM compressor"],
-             ["L4", "SAC-RAG components (question classifier, type-specific retrieval, LLM compression) are not implemented", "Objective 4 only partly met", "Add a rule-based or LLM classifier and route retrieval by type"],
-             ["L5", "Heading detection is limited; DOCX tables and scans are not read", "Roman-numeral, \"Module n\" and numbered headings found 0 of 5; table text lost; scans give no chunks", "More heading patterns, table extraction, OCR"],
-             ["L6", "Two uploads with the same file name share one file on disk", "Deleting one document removes the file of the other (rows stay)", "Store files under unique names (document id)"],
-             ["L7", "Quiz questions are cloze sentences on TF-IDF terms", f"{F.AUDIT['summary']['acceptable']} of 30 acceptable; answer term still visible in {F.pct(F.QUIZ['answer_repeated_in_stem_rate'])} of questions", "Sentence quality filters; blank every occurrence; better distractors"],
-             ["L8", "Roadmap topics are single keywords and are keyed by topic name only", "Generic topics (\"using\", \"normal\"); the same keyword in two subjects is merged", "Use units or noun phrases as topics; key by subject and topic"],
-             ["L9", "Roadmap and dashboard use quiz accuracy only", "No revision schedule, coverage or study velocity (objectives 5 and 6 partly met)", "Knowledge tracing [17], spaced repetition, coverage tracking"],
-             ["L10", "Security suited to local use only", "Cookie not Secure, default secret key if `.env` is missing, no rate limiting or CSRF token, only the frontend origin is allowed by CORS", "HTTPS, secret from the environment, rate limits, CSRF protection"],
-             ["L11", "State is process-local and the index is rebuilt after each upload", f"Index rebuild {F.SCALE[0]['index_build_ms']:.0f} ms at 672 chunks and {F.SCALE[-1]['index_build_ms']:.0f} ms at 5,376; active quiz and cache lost on restart", "Persist quiz state and indexes; incremental indexing"],
-             ["L12", "The evaluation corpus and question set are small and not from students", f"95 % interval of Hit@4 {F.RET_CI['hit4'][0]:.3f} to {F.RET_CI['hit4'][1]:.3f}", "Collect real notes and student questions"],
-             ["L13", "Screenshots use scripted quiz answers", "Dashboard and roadmap scores illustrate the screens only", "A user study"]],
-            widths=[0.4, 2.1, 2.4, 1.9], align=["c", "l", "l", "l"], size=8.5),
-        P("The limitations are not equally serious. L1 to L3 affect the quality of every answer and are the first to address; L5 and L7 affect the usefulness of the knowledge repository and the quiz; L10 matters only if the application is exposed beyond a local machine."),
-    ]
+    t = TU
+    return [N(
+        f"**Semantic retrieval is not implemented.** Retrieval is TF-IDF; definition questions are weak (Hit@1 {SUB['by_type']['definition']['hit1']:.3f} on the subject page).",
+        f"**Off-topic questions sharing a word with the notes are still answered** ({12 - t['off_topic_refused']} of 12 on the subject page), and the thresholds were tuned on the test questions.",
+        "**Parsers were measured on the team's own fixtures**; real college files may be messier.",
+        "**The offline tutor and lessons quote and arrange the notes; they do not explain** or compare in their own words. That needs the language-model mode, which was not measured.",
+        f"**Short-answer questions are often missing offline** ({L['resources']['short_answer']['topics_with_none']} of 36 topics).",
+        "**Topic boost does not improve rank one**; only recall at ten improves.",
+        "**Rule-based personalisation**: no knowledge-tracing model; no evidence of learning gains.",
+        "**Single-process state**: index cache and login throttle are in memory; a multi-process deployment needs a shared store.",
+        "**Security is suited to a college server**: HTTPS and a Secure cookie must be configured; no CSRF tokens (SameSite=Lax mitigates).",
+        "**Question banks** are uploaded as ordinary notes; questions are not extracted as questions.")]
 
 
 def not_measured_blocks():
-    return [
-        P("Some behaviours could not be measured within the project. They are listed so that no reader assumes a result that does not exist."),
-        B("**The Claude answer mode.** No API key was available. The code path is tested only with a stub that fails or returns a fixed string; answer quality, cost and latency of real calls are unknown.",
-          "**Concurrent users and long sessions.** One simulated user was used for latency; behaviour with several users, a multi-process server or a large number of documents beyond 5,376 chunks was not measured.",
-          "**Scanned documents.** The behaviour on a PDF without a text layer was tested (no text, a warning); recognition of the text by OCR does not exist and was not measured.",
-          "**Real student material.** No real syllabus, lecture note or question bank was used; the corpus is Wikipedia text.",
-          "**Learning outcomes.** Whether the quizzes and the roadmap improve a student's results is unknown; no user study, survey or controlled trial was made.",
-          "**Answer correctness judged by people.** Answers were scored by the presence of a key string, not by human raters; exact match and F1 against reference answers were not computed.",
-          "**Accessibility.** Keyboard operation and contrast were considered in the design but no audit with assistive technology was done.",
-          "**Cause of rare slow database commits.** Quiz submission showed 1 to 2 second outliers in one or two of 30 calls; the cause was not isolated."),
-    ]
+    return [B("The language-model mode (lessons, tutor answers, parser and OCR fallback): no API key was available.",
+              "Accuracy on real college timetables, university syllabi and handwritten notes.",
+              "Teaching quality of lessons as judged by students or teachers, and learning gains from the planner and revision.",
+              "Behaviour with many simultaneous users or several server processes.",
+              "Accessibility (screen readers, keyboard-only use) beyond labelled controls.")]
 
 
 # ------------------------------------------------------------------ document 12
 def walkthrough_blocks():
     return [
-        H2("3.1 Chunking: `chunk_text`"),
-        P("The notes are split into overlapping windows of words. The window of 180 words is long enough to hold a definition together with its example and short enough that four of them (about 720 words) fit in a prompt; the overlap of 30 words keeps a sentence "
-          "that crosses a boundary whole in at least one chunk. With this setting every one of the 72 evidence fragments of the evaluation lies inside at least one chunk, whereas windows of 60 words cut two of them."),
-        CODE(src("utils/text_extraction.py", 58, 73), 9),
-        H2("3.2 Index and retrieval: `RAGEngine`"),
-        P("The engine fits a TF-IDF vectoriser with unigrams and bigrams and English stop words on the chunks of one user, and scores a query by cosine similarity with every chunk. Chunks with a score of zero are dropped, which is the only form of abstention. "
-          "The matrix is sparse, so the cost of a query grows linearly with the number of chunks (2.5 ms at 672 chunks, 19.4 ms at 5,376)."),
-        CODE(src("utils/rag_engine.py", 26, 57), 9),
-        H2("3.3 The extractive answer"),
-        P("When no language-model key is configured the answer is made of the sentences of the retrieved chunks that are closest to the question. The sentences are re-vectorised together with the question, ranked by cosine similarity and the best four with a positive score are joined. "
-          "The result contains only words of the notes, which is why answers are grounded by construction; it also explains why the answer is always about 90 words and why a sentence that repeats the question's words can outrank the defining sentence."),
-        CODE(src("utils/rag_engine.py", 59, 101), 9),
-        H2("3.4 The ask endpoint"),
-        P("The endpoint checks the session, rejects an empty question, reuses the cached engine of the user or builds one from the database, asks it for an answer and stores the question, the answer and the source file names. "
-          "The sources returned to the browser carry the chunk text, the file name, the passage index and the score."),
-        CODE(src("backend/main.py", 297, 321), 9),
-        H2("3.5 Quiz generation"),
-        P("The top 40 TF-IDF terms of the whole document are the candidate answers. Shuffled sentences of 26 to 219 characters are scanned, and the first term that occurs in a sentence as a whole word and has not been used becomes the blank. "
-          "Three other terms are the distractors. Because the terms come from the document itself the quiz needs no external resource, but the sentence is not checked for self-containment, which explains the poor questions in the review."),
-        CODE(src("utils/quiz_generator.py", 26, 84), 8.5),
-        H2("3.6 The roadmap"),
-        P("Quiz results are stored one row per question with the topic (the blanked term) and a 0 or 1. The roadmap groups the rows by topic, computes accuracy and maps it to a priority. "
-          "The rule is deliberately simple and explainable: below 50 % is High, below 80 % is Medium. It is keyed by topic only, so the same keyword in two subjects shares one entry."),
-        CODE(src("backend/main.py", 400, 430), 8.5),
+        H2("3.1 Scoped retrieval: `retrieve`"),
+        P("Candidates are the ready material chunks of the current subject. Each chunk's cosine similarity is multiplied by (1 + boost), where the boost depends on how much academic context it shares with the question "
+          "(topic 0.6, subtopic 0.5, unit 0.25, subject 0.08). If nothing in the subject passes the threshold, the other subjects of the semester are searched and the result is flagged as widened so the interface can say so."),
+        CODE(fn_src("backend/services/retrieval.py", "retrieve", 30), 8.5),
+        H2("3.2 The tutor's relevance decision"),
+        P("The question alone (not the topic title) is compared with the notes, with a lower threshold for the current topic's own notes and a higher one when the search widens. The offline engine then quotes the best sentences "
+          "or says plainly that the notes do not cover the question."),
+        CODE(fn_src("backend/services/learning.py", "tutor_answer", 30), 8.5),
+        H2("3.3 Syllabus unit body to topics"),
+        P("A unit's text is split into segments outside brackets. \"Heading: a, b, c\" becomes a topic with subtopics; a plain comma list becomes separate topics; duplicates are removed."),
+        CODE(fn_src("backend/services/syllabus_parser.py", "parse_unit_body", 40), 8.5),
+        H2("3.4 Timetable grid to class slots"),
+        P("Days may run down the first column or along the header (the grid is transposed). Time ranges and period numbers are read from the header rows; identical neighbouring cells are merged into one slot (a lab spanning periods); "
+          "breaks, labs and free periods are classified."),
+        CODE(fn_src("backend/services/timetable_parser.py", "grid_to_entries", 45), 8),
+        H2("3.5 Spaced revision"),
+        P("Each self-review moves the topic along the configurable ladder and records the reason shown to the student."),
+        CODE(fn_src("backend/services/planner.py", "review", 45), 8),
+        H2("3.6 Caching generated content"),
+        P("Before anything is generated, the source chunks are hashed together with the topic, subtopics, level and engine. If the stored resource has the same hash it is returned; otherwise it is rebuilt and stored. "
+          "This keeps language-model calls (when enabled) to one per change of the notes."),
+        CODE(fn_src("backend/routers/learning.py", "_cached_lazy", 30), 8.5),
     ]
 
 
 def decision_blocks():
     return [
-        P("The table lists the main implementation decisions, the alternatives that were considered, the reason and what the evaluation later showed."),
+        P("The table lists the main implementation decisions, the alternatives considered, the reason and what the measurements showed."),
         TAB("Implementation decisions", ["Decision", "Alternative", "Reason", "What the measurements showed"],
-            [["TF-IDF with cosine similarity for retrieval", "Dense embeddings, BM25", "No model download, no GPU, runs offline in seconds, easy to explain in a viva", f"Adequate (Hit@4 {h(SHIPPED, 4):.3f}) but BM25 and BM25 + dense are better ({h('bm25', 4):.3f}, {h('hybrid_bm25_dense', 4):.3f})"],
-             ["Word-window chunks of 180 words, 30 overlap", "Sentences, paragraphs, 60 to 450 words", "Keeps definitions with examples; fits four chunks into a context", "Keeps all 72 evidence fragments intact; larger chunks score higher but pass on more words"],
-             ["Extractive answer by default, Claude optional", "A language model only", "Zero cost and no network; no hallucination in the default mode", "100 % of answer words come from the notes; key recall falls by 19 points against the chunks"],
-             ["Top four chunks", "More chunks", "Balance between coverage and length", f"Hit@3 {h(SHIPPED, 3):.3f}, Hit@4 {h(SHIPPED, 4):.3f}, Hit@10 {h(SHIPPED, 10):.3f}"],
-             ["SQLite and files on disk", "Server database", "Zero set-up for a student project", "Median endpoint latency 4 to 30 ms; rare commit stalls of 1 to 2 s"],
-             ["Per-user in-memory index, rebuilt after each change", "Persistent or incremental index", "Simple and always consistent", f"Rebuild {F.SCALE[0]['index_build_ms']:.0f} ms at 672 chunks, {F.SCALE[-1]['index_build_ms']:.0f} ms at 5,376"],
-             ["Quiz answers kept on the server until grading", "Send answers to the browser", "Prevents reading the answers from the network tab", "Tested: generate responses contain no answer index"],
-             ["Cloze questions from TF-IDF terms", "Language-model generated questions", "Offline and deterministic in structure", f"{F.AUDIT['summary']['acceptable']} of 30 acceptable; needs quality filters"],
-             ["Roadmap thresholds 50 and 80", "Learned model", "Transparent rule that a student can read", "Boundary behaviour tested; topics too coarse"],
-             ["FastAPI layer over the existing modules, React interface", "Rewrite the logic", "No retrieval, quiz or grading code duplicated; the Flask interface still works", "The same 84 tests cover the shared code"],
-             ["Signed session cookie, Werkzeug password hashing", "Tokens in local storage", "Simple, HttpOnly, no password in clear text", "Hashes verified by test; cookie not Secure (local use)"],
-             ["Scripts that measure everything", "One-off manual checks", "Numbers in the report are regenerated by commands", "Results in `experiments/*.json` feed the documents"]],
-            widths=[1.7, 1.3, 1.9, 1.9], align=["l", "l", "l", "l"], size=8.5),
+            [["Keep TF-IDF, add academic scope", "Dense embeddings", "Offline, no model download, explainable; scope uses information the student already gave", f"Subject scope Hit@4 {r3(SUB['hit4'])} vs {r3(SEM['hit4'])} without context; definitions still weak"],
+             ["Parsers produce drafts, never save directly", "Fully automatic import", "Documents vary; a wrong timetable or outline would mislead every later step", f"Near-perfect on fixtures ({TT['correct']}/{TT['gold_entries']}, F1 {r3(S['items_micro']['f1'])}), yet the review screen remains the safeguard"],
+             ["Offline engine by default, LLM optional", "LLM only", "Zero cost, works without network, no invented facts", f"{F.pct(L['grounding_fidelity'])} of lesson sentences verbatim; explanations are quotes, not prose"],
+             ["Scope-dependent relevance thresholds", "One global threshold", "A single strict threshold refused genuine follow-up questions on topic pages", f"Off-topic refused {TU['off_topic_refused']}/12, in-scope answered {TU['in_scope_questions'] - TU['in_scope_refused']}/{TU['in_scope_questions']}"],
+             ["Sentence- and line-aware chunks with whole-sentence overlap", "Fixed word windows (v1)", "Headings were glued onto sentences and fragments appeared in lessons", f"Grounding rose to {F.pct(L['grounding_fidelity'])}; v2 no-context Hit@4 {r3(SEM['hit4'])}"],
+             ["Rule-based planner with stored reasons", "Learned recommender", "No training data; students must see why", f"All {PL['checks']['plans']} random states satisfied the rules; plan in {PL['generate_ms']['median']} ms"],
+             ["Opening a topic never marks it understood", "Time-based mastery", "Avoid false mastery (change request)", "Tested: three opens and an hour of claimed study leave the topic in learning"],
+             ["Background processing with status and job log", "Process during the upload request", "Uploads return at once; scans may take seconds", f"Text note processed in {F.INGEST['upload_and_process_ms']['median']} ms; OCR about 2.7 s"],
+             ["SQLite with versioned migrations", "Server database", "Zero set-up; the v1 database is upgraded in place", "Migration tested; endpoints answer in 5-20 ms"],
+             ["404 for other users' resources", "403", "Does not reveal that a resource exists", "21 cross-user requests all 404"]],
+            widths=[1.5, 1.0, 2.0, 2.1], align=["l", "l", "l", "l"], size=8),
     ]
 
 
 # ------------------------------------------------------------------ document 15 / chapters 9 and 10
 def conclusion_blocks():
-    cm = F.CMP["4"]
-    sh = F.RET[SHIPPED]
+    t = TU
     return [
         H2("9.1 Summary"),
-        P("The Adaptive Learning Intelligence Platform lets a student upload syllabi, notes and question banks, analyses them into a searchable repository with detected subjects, units and topics, answers questions from the notes with the source shown, generates quizzes from the same documents "
-          "and turns quiz accuracy into a priority roadmap and a dashboard. It is delivered as a FastAPI service with a React interface and, unchanged, as the original Flask application, and it runs offline on one CPU-only PC. "
-          "The project follows the structure of the base paper [1] (retrieve, compress, generate) with simpler components, and the evaluation in this report measures how far those components go."),
+        P("The Adaptive Learning Intelligence Platform began as a document-upload chatbot: upload notes, ask questions, take a cloze quiz and see a roadmap of weak keywords. Its own evaluation showed that this did not match the "
+          "project's aim of a personalised, semester-aware learning platform. The redesign rebuilt the product around the student's academic journey - timetable, semester, subjects, syllabus, units, topics, notes, learning, an AI tutor, "
+          "progress, revision and a daily plan - while keeping and improving the retrieval and extraction core. The result runs offline on a CPU-only PC, with an optional language model, as a FastAPI service and a React interface."),
         H2("9.2 Objectives achieved"),
-        P("Of the six objectives, one was met in the offline mode (grounded answers with sources), one was not met (semantic embeddings) and four were met in part. The table gives the status and the basis of each."),
-        TAB("Objectives and their status", ["No.", "Objective", "Status", "Basis"], objective_rows(), widths=[0.4, 2.2, 0.9, 3.2], align=["c", "l", "c", "l"], size=9),
+        P("Of the six objectives, three moved from partly met to met (ingestion and structure, roadmaps and revision schedules, the dashboard), one improved (grounded answering with refusals), one stayed partly met (compression) "
+          "and one is still not met (semantic embeddings)."),
+        TAB("Objectives: version 1 and version 2", ["No.", "Objective", "v1", "v2", "Basis (v2)"], objective_rows(),
+            widths=[0.35, 1.9, 0.85, 0.95, 2.65], align=["c", "l", "c", "c", "l"], size=8),
         H2("9.3 Key findings"),
-        N(f"The shipped retriever is lexical. It finds the evidence in the top four chunks for {F.pct(h(SHIPPED, 4))} of 72 questions and ranks it first for {F.pct(h(SHIPPED, 1))}. BM25 reaches {h('bm25', 1):.3f} at rank one, and BM25 plus a dense model reaches Hit@4 {h('hybrid_bm25_dense', 4):.3f}; "
-          "the semantic retrieval of objective 2 is therefore not delivered, and the dense and hybrid retrieval of [1] is better supported than the product's.",
-          f"None of the SAC-RAG components (question classifier, adaptive retrieval, LLM compression) is implemented. The only compression is extractive sentence selection, which removes {cm['token_reduction_pct']:.1f} % of the words and lowers answer-key recall from {cm['key_in_ctx']:.3f} to {cm['key_in_ans']:.3f}; "
-          "[1] reports 38 to 58 % fewer tokens for one to two points of exact match, with a language model and different data.",
-          f"Definition questions are the weak case for extractive answers: the key is in the retrieved chunks for {F.CMP['by_type_k4']['definition']['key_in_ctx']:.3f} of them and in the answer for {F.CMP['by_type_k4']['definition']['key_in_ans']:.3f}. The answer favours sentences that repeat the question's words, not the defining sentence.",
-          "There is no relevance threshold: 9 of 12 off-topic questions received an unrelated answer. A threshold near 0.12 to 0.15 would refuse 75 to 83 % of them at a cost of 1 to 4 % of in-scope questions.",
-          f"The quiz and roadmap work end to end but their content is shallow: {F.AUDIT['summary']['acceptable']} of 30 reviewed questions were acceptable, the answer term is visible in the question in {F.pct(F.QUIZ['answer_repeated_in_stem_rate'])} of 900 generated questions, and roadmap topics are single keywords.",
-          "The roadmap and dashboard adapt only to quiz accuracy; there is no knowledge-tracing model, revision schedule, coverage or study-velocity measure.",
-          f"The software is sound for its purpose: {F.TESTS['tests']} of {F.TESTS['tests']} automated tests and {F.SMOKE_TOTAL} of {F.SMOKE_TOTAL} smoke checks pass, endpoints answer in 4 to 30 ms (login 128 ms), and hostile inputs are refused or stored as plain text. "
-          "These results are on a Wikipedia corpus of 72 questions with an extractive answerer; they are not comparable with the datasets of the base paper."),
+        N(f"**Structure is recoverable from real-looking documents.** The syllabus parser produced the expected outline for all eight labelled syllabi ({S['units_gold']}/{S['units_gold']} units, item F1 {r3(S['items_micro']['f1'])}) where the version-1 rules "
+          f"found {S['v1_unit_headings_recognised']} of {S['units_gold']} units, and the timetable parser read {TT['correct']} of {TT['gold_entries']} slots in five formats including an image. These are the team's own fixtures, so they are an upper bound.",
+          f"**Academic context helps retrieval.** Asking from the subject page raised Hit@1 from {r3(SEM['hit1'])} to {r3(SUB['hit1'])} and Hit@4 from {r3(SEM['hit4'])} to {r3(SUB['hit4'])}; against version 1 (Hit@4 {r3(V1['hit']['4'])}) "
+          f"the gain is {(SUB['hit4'] - V1['hit']['4']):.3f}. The extra topic boost did not help rank one.",
+          f"**Refusing is as important as answering.** Relevance thresholds raised off-topic refusals from 3 to {t['off_topic_refused']} of 12 without losing an in-scope question, but lexical matching still lets coincidences through.",
+          f"**Offline content can be honest.** {F.pct(L['grounding_fidelity'])} of offline lesson sentences are verbatim from the notes and every section says where it came from; the price is that the offline tutor quotes rather than explains.",
+          f"**Transparent rules are testable.** The planner satisfied its rules in all {PL['checks']['plans']} random states and every task shows its reason; whether it improves learning is not yet known.",
+          f"**The software is sound for its purpose**: {F.TESTS['tests']} of {F.TESTS['tests']} tests and {F.SMOKE_TOTAL} of {F.SMOKE_TOTAL} smoke calls pass, main screens answer in 5-20 ms, and every cross-user request is refused."),
         H2("9.4 Practical applications"),
-        P("The platform can serve as a personal study assistant that keeps a semester's notes in one searchable place and shows the source of every answer, as a revision planner whose ranked weak topics tell a student what to revise first "
-          "(once topics are made more meaningful), and as a teaching case for the whole cycle of ingestion, retrieval, answering, quiz generation and honest measurement. With BM25 plus dense retrieval, a relevance threshold and real syllabi it could serve a class (Chapter 10)."),
-        H2("9.5 Known limitations and lessons"),
-        P("The platform was evaluated on encyclopaedic text and not on student notes; answers were scored by key strings and not by people; the Claude mode was not measured. Retrieval is lexical, definitions are answered poorly, off-topic questions are answered, "
-          "Roman-numeral headings, DOCX tables and scans are not handled, quiz questions are of uneven quality, and security is suited to local use (limitations L1 to L13 in the scope and limitations document). "
-          "Two lessons follow. Each stage must be measured separately: the screens looked convincing, but retrieval ranks the evidence first in only two of five questions and the answer step then drops the key in about one case in six. "
-          "And grounding is not relevance: an answer made only of sentences from the notes can still answer a different question, so a relevance check is a separate requirement. With 72 questions the interval of Hit@4 is about 0.18 wide, "
-          "so small differences between retrievers must not be reported as improvements."),
+        P("ALIP can serve as a personal study companion for a B.Tech student through a semester: it keeps the timetable, exams, syllabus and notes in one structure, teaches each topic from the student's own material, "
+          "tells the student what to study today and why, and brings topics back for revision before they are forgotten. A department could run it on one server for a class, with each student's data isolated. "
+          "It is also a teaching case for building AI features that admit what they do not know."),
+        H2("9.5 Known limitations"),
+        P("Retrieval is lexical and definition questions remain weak; some off-topic questions are still answered and the thresholds were tuned on the test questions; the parsers have not been tried on real college files; "
+          "the offline tutor quotes rather than explains and the language-model mode was not measured; personalisation is rule-based with no evidence yet of learning gains; and the deployment is single-process. "
+          "None of these is hidden in the product: lessons and answers carry their origin, and every plan task its reason."),
     ]
 
 
 def future_blocks():
     return [
-        H2("10.1 Improvements to retrieval and answering"),
-        B(f"**Replace TF-IDF with BM25 or a BM25 plus dense hybrid.** In the experiments BM25 raised Hit@1 from {h(SHIPPED, 1):.3f} to {h('bm25', 1):.3f}, and the hybrid raised Hit@4 from {h(SHIPPED, 4):.3f} to {h('hybrid_bm25_dense', 4):.3f} with a small quantised model [9] that embeds a query in {F.DENSE['embed_query_ms_each']} ms on the CPU. "
-          "The cost is a one-time embedding of each upload (52 s for 672 chunks on this PC) and one more model to ship.",
-          "**Add a relevance threshold.** Refuse to answer when the best score is below a value between 0.12 and 0.15, and say so on the Ask screen. The measured effect is 75 to 83 % of off-topic questions refused for a 1 to 4 % cost; the value should be re-tuned on real notes.",
-          "**Select the answer sentence with the answer in mind.** Mix question similarity with position in the chunk so that the defining sentence is favoured; this targets the drop of definition answers from 0.917 to 0.500 key recall.",
-          "**Question-type routing in the style of [1] and [11].** Classify a question as fact, definition or reasoning by rules and route facts to BM25, definitions to dense retrieval and reasoning questions to decomposition; the by-type results show different best retrievers for each type.",
-          "**LLM compression and generation.** Use a language model to extract evidence [10], [15] and write the answer from it when a key is available, and measure it on the same 72 questions to see whether the loss of answer-key recall disappears."),
-        H2("10.2 Improvements to document analysis"),
-        B("**More heading patterns.** Recognise \"UNIT-I\", \"Unit I:\", \"Module 1\" and numbered lists; this closes the 0 of 5 results of Section 8.6.",
-          "**Read DOCX tables and slides**, which hold many syllabi, and add OCR for scanned pages, which currently give no text and a warning.",
-          "**Unique file names.** Store each upload under its document identifier so that two files with the same name cannot share a path (limitation L6).",
-          "**Better topics.** Use units, section headings or noun phrases instead of single TF-IDF keywords and remove generic words; this makes the roadmap meaningful."),
-        H2("10.3 Improvements to quizzes, roadmap and dashboard"),
-        B("**Cloze quality filters.** Blank every occurrence of the term, reject sentences that start mid-clause or contain formulas or code, and choose distractors of similar frequency; the review accepted 17 of 30 questions today.",
-          "**Knowledge tracing and spaced repetition.** Replace the two fixed thresholds by a model of mastery per topic over time, as in [2] and [17], and schedule revisions; this addresses objective 5.",
-          "**Coverage and study velocity.** Track which units of a document have been asked about or quizzed and show progress over time on the dashboard (objective 6).",
-          "**Key the roadmap by subject and topic**, so that the same word in two subjects is not merged."),
-        H2("10.4 Scalability, security and deployment"),
-        B("**Per-subject retrieval.** Let the student restrict a question to one subject or document, removing cross-subject distractors.",
-          f"**Persistent and incremental indexes.** Rebuilding the whole index after each upload took {F.SCALE[0]['index_build_ms']:.0f} ms at 672 chunks and {F.SCALE[-1]['index_build_ms']:.0f} ms at 5,376; an incremental index and stored quiz state also remove the dependence on one process.",
-          "**HTTPS, a secret from the environment, a Secure cookie, rate limiting and CSRF protection** before the application is reachable from a network.",
-          "**Continuous testing.** Run the 84 tests and the experiments script in a pipeline and add browser tests."),
-        H2("10.5 Further research and evaluation"),
-        B("**Collect real notes and student questions** and repeat the evaluation, with human judgement of correctness and usefulness and exact match or F1 against reference answers.",
-          "**A user study** to learn whether the quizzes and the roadmap change how students revise.",
-          "**Measure the Claude mode** and compare cost, latency and quality with the extractive mode on the same questions.",
-          "**Study abstention and compression jointly**: whether a relevance threshold plus answer-aware compression restores the quality that extractive selection loses."),
-        H2("10.6 Suggested order"),
-        P("A sensible order is: first the relevance threshold, unique file names, more heading patterns and a subject-keyed roadmap (days); then BM25 or hybrid retrieval and answer-aware sentence selection; then cloze filters, better topics and coverage tracking; "
-          "then the measured Claude mode, question-type routing and LLM compression, which realise the structure of the base paper [1]; and last knowledge tracing, spaced repetition, accounts, HTTPS and a pilot with real notes and a user study."),
+        H2("10.1 Retrieval and answering"),
+        B(f"**Dense or hybrid retrieval.** In version 1 a BM25 plus dense hybrid reached Hit@4 {F.hit('hybrid_bm25_dense', 4):.3f} against {F.hit(SHIPPED, 4):.3f} for TF-IDF; combined with academic scope it targets definition questions and objective 2.",
+          "**A relevance check that understands meaning**: an embedding or language-model judgement before answering, to stop lexical coincidences such as \"capital\".",
+          "**Measure the language-model mode** on the same questions: answer-key recall, refusals, cost and latency, and the share of text labelled \"beyond your notes\".",
+          "**Question-type routing in the style of [1]** within the academic scope: facts, definitions and reasoning questions retrieved differently."),
+        H2("10.2 Documents and structure"),
+        B("**Collect real timetables and syllabi** from the college and measure the parsers on them; add layouts that fail.",
+          "**Question banks**: extract questions with their marks and units, link them to topics and use them for exam-oriented practice.",
+          "**Handwritten notes**: a stronger OCR model, with a confidence shown per page."),
+        H2("10.3 Learning and personalisation"),
+        B("**Knowledge tracing** [2], [17] to estimate mastery per topic from practice and revision results instead of fixed rules.",
+          "**Better offline short-answer and comparison questions**, and spaced practice of flashcards inside a topic.",
+          "**Calendar integration**: place study tasks in free periods of the timetable and before exams.",
+          "**A pilot with a class**: measure whether students who follow the plan and revision schedule do better, with consent and ethics approval."),
+        H2("10.4 Scalability and deployment"),
+        B("**Shared state** (index cache, login throttle) in a store such as Redis for several server processes; a server database for many users.",
+          "**HTTPS, CSRF tokens and backups** before wider use; a teacher role with class-level, privacy-preserving analytics."),
     ]
 
 

@@ -1,5 +1,5 @@
 """
-Result charts (150 dpi PNG) from experiments/results.json, experiments/api_latency.json and the quiz audit.
+Result charts (150 dpi PNG): v1 baseline from experiments/results.json, v2 (redesign) from experiments/results_v2.json.
 
     python scripts\\make_figures.py      # system Python with matplotlib; writes docs/figures/*.png
 """
@@ -18,11 +18,10 @@ OUT = os.path.join(ROOT, "docs", "figures")
 os.makedirs(OUT, exist_ok=True)
 
 R = json.load(open(os.path.join(EXP, "results.json"), encoding="utf-8"))
-API = json.load(open(os.path.join(EXP, "api_latency.json"), encoding="utf-8"))
-AUD = json.load(open(os.path.join(EXP, "quiz_audit.json"), encoding="utf-8"))["summary"]
+V2 = json.load(open(os.path.join(EXP, "results_v2.json"), encoding="utf-8"))
 
 INK, GRID = "#1f2937", "#d9dde5"
-C = {"violet": "#6d5ae6", "cyan": "#12b5cb", "green": "#2fb67c", "amber": "#f0a62b", "rose": "#e0526d", "slate": "#8b95a7"}
+C = {"violet": "#2f5bd3", "cyan": "#0f8a7e", "green": "#13804d", "amber": "#b26a00", "rose": "#c8283d", "slate": "#8b95a7"}
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.edgecolor": INK, "axes.labelcolor": INK,
                      "xtick.color": INK, "ytick.color": INK, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
@@ -74,23 +73,6 @@ ax.set_xticks(ks)
 ax.legend(frameon=False, loc="lower right", fontsize=8)
 save(fig, "fig_hit_at_k.png")
 
-# 3. by question type -------------------------------------------------------
-fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0), sharey=True)
-types = ["fact", "definition", "reasoning"]
-for ax, metric, title in zip(axes, ["hit1", "hit4"], ["Hit@1", "Hit@4"]):
-    for i, (k, col) in enumerate([("tfidf_shipped (1-2gram)", C["violet"]), ("bm25", C["green"]), ("hybrid_bm25_dense", C["cyan"])]):
-        vals = [ret[k]["by_type"][t][metric] for t in types]
-        b = ax.bar(np.arange(3) + (i - 1) * 0.26, vals, 0.26, color=col, label=NAMES[k])
-        for rect, v in zip(b, vals):
-            ax.text(rect.get_x() + rect.get_width() / 2, v + 0.012, f"{v:.2f}", ha="center", fontsize=6.5)
-    ax.set_xticks(range(3))
-    ax.set_xticklabels([t.capitalize() + chr(10) + "(24 questions)" for t in types])
-    ax.set_title(title, fontsize=9.5)
-    ax.set_ylim(0, 1.08)
-axes[0].set_ylabel("score")
-axes[0].legend(frameon=False, fontsize=7.5, loc="upper left")
-save(fig, "fig_by_type.png")
-
 # 4. chunk size -------------------------------------------------------------
 cs = R["chunk_sizes"]
 labels = list(cs)
@@ -129,23 +111,6 @@ h2, l2 = ax2.get_legend_handles_labels()
 ax.legend(h1 + h2, l1 + l2, frameon=False, fontsize=7.5, loc="lower right")
 save(fig, "fig_compression.png")
 
-# 6. abstention -------------------------------------------------------------
-ab = R["abstention"]
-fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.1))
-bins = np.linspace(0, 0.8, 17)
-axes[0].hist(ab["in_scope_scores"], bins=bins, color=C["violet"], alpha=0.8, label=f"in-scope (n={len(ab['in_scope_scores'])})")
-axes[0].hist(ab["off_topic_scores"], bins=bins, color=C["rose"], alpha=0.8, label=f"off-topic (n={len(ab['off_topic_scores'])})")
-axes[0].set_xlabel("top-1 cosine score")
-axes[0].set_ylabel("questions")
-axes[0].legend(frameon=False, fontsize=8)
-sw = ab["sweep"]
-axes[1].plot([s["tau"] for s in sw], [s["in_scope_answered"] for s in sw], marker="o", color=C["violet"], lw=1.9, label="in-scope answered")
-axes[1].plot([s["tau"] for s in sw], [s["off_topic_refused"] for s in sw], marker="o", color=C["rose"], lw=1.9, label="off-topic refused")
-axes[1].set_xlabel("refusal threshold on the top-1 score")
-axes[1].set_ylim(0, 1.05)
-axes[1].legend(frameon=False, fontsize=8, loc="center left")
-save(fig, "fig_abstention.png")
-
 # 7. scaling ----------------------------------------------------------------
 sc = R["scaling"]
 fig, ax = plt.subplots(figsize=(5.8, 3.2))
@@ -161,23 +126,6 @@ ax.set_ylabel("milliseconds")
 ax.legend(frameon=False, fontsize=7.8, loc="upper left")
 save(fig, "fig_scaling.png")
 
-# 8. API latency ------------------------------------------------------------
-rows = [("health", API["health"]), ("login (hashing)", API["login"]), ("dashboard", API["dashboard"]), ("documents list", API["documents_list"]),
-        ("roadmap", API["roadmap"]), ("ask", API["ask"]), ("quiz generate", API["quiz_generate"]), ("quiz submit", API["quiz_submit"])]
-fig, ax = plt.subplots(figsize=(6.2, 3.3))
-y = np.arange(len(rows))
-ax.barh(y, [r[1]["median_ms"] for r in rows], color=C["violet"], label="median")
-ax.scatter([r[1]["p95_ms"] for r in rows], y, color=C["rose"], zorder=3, s=22, label="95th percentile")
-ax.set_yticks(y)
-ax.set_yticklabels([r[0] for r in rows])
-ax.invert_yaxis()
-ax.set_xscale("log")
-ax.set_xlabel("milliseconds (log scale), 127.0.0.1, 672 chunks indexed")
-for yy, r in zip(y, rows):
-    ax.text(r[1]["median_ms"] * 1.08, yy, f"{r[1]['median_ms']:.0f}", va="center", fontsize=7.5)
-ax.legend(frameon=False, fontsize=8, loc="lower right")
-save(fig, "fig_api_latency.png")
-
 # 9. heading formats --------------------------------------------------------
 hf = R["document_analysis"]["heading_formats"]
 fig, ax = plt.subplots(figsize=(5.8, 3.0))
@@ -192,21 +140,202 @@ for i, v in enumerate(vals):
     ax.text(i, v + 0.1, str(v), ha="center", fontsize=8)
 save(fig, "fig_heading_formats.png")
 
-# 10. quiz quality ----------------------------------------------------------
-qz = R["quiz"]
-fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.9))
-parts = [AUD["acceptable"], AUD["ambiguous"], AUD["poor"]]
-axes[0].bar(["acceptable", "ambiguous", "poor"], parts, color=[C["green"], C["amber"], C["rose"]])
-for i, v in enumerate(parts):
-    axes[0].text(i, v + 0.3, f"{v}", ha="center", fontsize=8.5)
-axes[0].set_title("Manual review, 30 questions", fontsize=9)
-axes[0].set_ylabel("questions")
-auto = [("structurally valid", qz["structurally_valid"]), ("another option in stem", qz["ambiguous_rate"]),
-        ("answer repeated in stem", qz["answer_repeated_in_stem_rate"])]
-axes[1].barh([a[0] for a in auto], [a[1] for a in auto], color=[C["green"], C["amber"], C["rose"]])
-for i, a in enumerate(auto):
-    axes[1].text(a[1] + 0.012, i, f"{100 * a[1]:.1f}%", va="center", fontsize=8)
-axes[1].set_xlim(0, 1.15)
+
+# =============================================================== v2 (redesign)
+BLUE, TEAL, AMBER, GREY_ = "#2f5bd3", "#0f8a7e", "#b26a00", "#8b95a7"
+
+# v2-1 syllabus parser vs v1 heading detector, per fixture -------------------
+fx = V2["syllabus"]["fixtures"]
+names = [f["fixture"].replace("_", " ") for f in fx]
+fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.4), gridspec_kw={"width_ratios": [1.25, 1]})
+y = np.arange(len(fx))
+axes[0].barh(y - 0.2, [f["units_found"] for f in fx], 0.38, color=TEAL, label="v2 units found")
+axes[0].barh(y + 0.2, [f["v1_unit_headings_recognised"] for f in fx], 0.38, color=GREY_, label="v1 headings recognised")
+axes[0].scatter([f["units_gold"] for f in fx], y, marker="|", s=160, color=INK, zorder=3, label="units in the file")
+axes[0].set_yticks(y)
+axes[0].set_yticklabels(names, fontsize=7.2)
+axes[0].invert_yaxis()
+axes[0].set_xlabel("units")
+axes[0].legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3)
+axes[1].barh(y, [f["item_f1"] for f in fx], 0.55, color=BLUE)
+for yy, f in zip(y, fx):
+    axes[1].text(f["item_f1"] + 0.01, yy, f"{f['item_f1']:.2f}", va="center", fontsize=7)
+axes[1].set_yticks(y)
+axes[1].set_yticklabels([])
 axes[1].invert_yaxis()
-axes[1].set_title("Automatic checks, 900 questions", fontsize=9)
-save(fig, "fig_quiz_quality.png")
+axes[1].set_xlim(0, 1.15)
+axes[1].set_xlabel("topic + subtopic F1")
+sm = V2["syllabus"]["summary"]
+fig.suptitle(f"Syllabus parser on {sm['fixtures']} hand-labelled syllabi: {sm['units_gold']} units, item F1 {sm['items_micro']['f1']:.3f}",
+             fontsize=9.5, color=INK)
+save(fig, "fig_v2_syllabus.png")
+
+# v2-2 timetable --------------------------------------------------------------
+cs = V2["timetable"]["cases"]
+fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.0))
+labs = [c["case"].replace("_", " ") for c in cs]
+y = np.arange(len(cs))
+axes[0].barh(y - 0.2, [c["precision"] for c in cs], 0.38, color=BLUE, label="precision")
+axes[0].barh(y + 0.2, [c["recall"] for c in cs], 0.38, color=TEAL, label="recall")
+axes[0].set_yticks(y)
+axes[0].set_yticklabels([f"{l} ({c['gold_entries']})" for l, c in zip(labs, cs)], fontsize=7)
+axes[0].invert_yaxis()
+axes[0].set_xlim(0, 1.0)
+axes[0].legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
+axes[0].set_xlabel("score (gold slot count in brackets)")
+axes[1].barh(y, [c["parse_ms"] for c in cs], color=AMBER)
+axes[1].set_xscale("log")
+axes[1].set_yticks(y)
+axes[1].set_yticklabels([c["method"] for c in cs], fontsize=7)
+axes[1].invert_yaxis()
+axes[1].set_xlabel("parse time, ms (log)")
+for yy, c in zip(y, cs):
+    axes[1].text(c["parse_ms"] * 1.1, yy, f"{c['parse_ms']:.1f}", va="center", fontsize=7)
+ts = V2["timetable"]["summary"]
+fig.suptitle(f"Timetable extraction: {ts['correct']} of {ts['gold_entries']} slots correct on {ts['cases']} generated timetables", fontsize=9.5, color=INK)
+fig.tight_layout()
+save(fig, "fig_v2_timetable.png")
+
+# v2-3 scoped retrieval -----------------------------------------------------
+sr = V2["scoped_retrieval"]
+v1 = R["retrieval"]["tfidf_shipped (1-2gram)"]
+groups = [("v1 (whole corpus)", {"hit1": v1["hit"]["1"], "hit4": v1["hit"]["4"], "hit10": v1["hit"]["10"], "mrr10": v1["mrr10"]}, GREY_),
+          ("v2 semester (no context)", sr["semester"], "#7c95dc"), ("v2 subject page", sr["subject"], BLUE), ("v2 topic page", sr["topic"], TEAL)]
+metrics = [("hit1", "Hit@1"), ("hit4", "Hit@4"), ("hit10", "Hit@10"), ("mrr10", "MRR@10")]
+fig, ax = plt.subplots(figsize=(7.0, 3.2))
+x = np.arange(len(metrics))
+w = 0.2
+for i, (lab, d, col) in enumerate(groups):
+    vals = [d[m] for m, _ in metrics]
+    b = ax.bar(x + (i - 1.5) * w, vals, w, color=col, label=lab)
+    for rect, v in zip(b, vals):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 0.012, f"{v:.2f}", ha="center", fontsize=6.3)
+ax.set_xticks(x)
+ax.set_xticklabels([m[1] for m in metrics])
+ax.set_ylim(0, 1.15)
+ax.set_ylabel(f"score ({sr['questions']} questions)")
+ax.legend(frameon=False, fontsize=7.2, ncol=2, loc="upper left")
+save(fig, "fig_v2_scoped_retrieval.png")
+
+# v2-4 by question type -----------------------------------------------------
+types = ["fact", "definition", "reasoning"]
+fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0), sharey=True)
+for ax, metric, ttl in zip(axes, ["hit1", "hit4"], ["Hit@1", "Hit@4"]):
+    for i, (k, col) in enumerate([("semester", "#7c95dc"), ("subject", BLUE), ("topic", TEAL)]):
+        vals = [sr[k]["by_type"][t][metric] for t in types]
+        b = ax.bar(np.arange(3) + (i - 1) * 0.26, vals, 0.26, color=col, label=f"{k} scope")
+        for rect, v in zip(b, vals):
+            ax.text(rect.get_x() + rect.get_width() / 2, v + 0.012, f"{v:.2f}", ha="center", fontsize=6.3)
+    ax.set_xticks(range(3))
+    ax.set_xticklabels([t.capitalize() + "\n(24 questions)" for t in types])
+    ax.set_title(ttl, fontsize=9.5)
+    ax.set_ylim(0, 1.15)
+axes[0].set_ylabel("score")
+axes[0].legend(frameon=False, fontsize=7, loc="upper right")
+save(fig, "fig_v2_by_type.png")
+
+# v2-5 abstention -----------------------------------------------------------
+tu = V2["tutor"]
+fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.0))
+labs = ["v1", "v2 subject\npage", "v2 topic\npage"]
+vals = [tu["v1_off_topic_refused"], tu["off_topic_refused"], tu["off_topic_refused_topic_page"]]
+axes[0].bar(labs, vals, color=[GREY_, BLUE, TEAL])
+for i, v in enumerate(vals):
+    axes[0].text(i, v + 0.15, f"{v}/{tu['off_topic_questions']}", ha="center", fontsize=8)
+axes[0].set_ylim(0, tu["off_topic_questions"] + 1)
+axes[0].set_title("Off-topic questions refused", fontsize=9)
+answered = tu["in_scope_questions"] - tu["in_scope_refused"]
+keys_ = [("answered", answered / tu["in_scope_questions"]), ("key in answer\n(topic page)", tu["answer_key_in_answer_topic_page"]),
+         ("key in answer\n(subject page)", tu["answer_key_in_answer_subject_page"])]
+axes[1].bar([k for k, _ in keys_], [v for _, v in keys_], color=[TEAL, BLUE, BLUE])
+for i, (_, v) in enumerate(keys_):
+    axes[1].text(i, v + 0.02, f"{v:.2f}", ha="center", fontsize=8)
+axes[1].set_ylim(0, 1.12)
+axes[1].set_title(f"In-scope questions ({tu['in_scope_questions']}), offline tutor", fontsize=9)
+axes[1].tick_params(axis="x", labelsize=7.5)
+fig.tight_layout()
+save(fig, "fig_v2_abstention.png")
+
+# v2-6 grounding ------------------------------------------------------------
+ls_ = V2["lessons"]
+tot = ls_["note_sentences_checked"]
+own = ls_["note_sentences_from_the_topic_own_notes"]
+subj = ls_["note_sentences_found_verbatim_in_subject_notes"]
+parts = [("from this topic's notes", own, TEAL), ("from other notes of the same subject", subj - own, BLUE), ("not verbatim (shortened)", tot - subj, AMBER)]
+fig, ax = plt.subplots(figsize=(6.6, 1.5))
+left = 0
+for lab, v, col in parts:
+    ax.barh([0], [v], 0.5, left=left, color=col, label=f"{lab}: {v} ({100 * v / tot:.1f}%)")
+    left += v
+ax.set_xlim(0, tot)
+ax.set_yticks([])
+ax.set_xlabel(f"lesson sentences checked ({tot}, from {ls_['lessons_built']} lessons)")
+ax.grid(False)
+ax.legend(frameon=False, fontsize=7.2, loc="upper center", bbox_to_anchor=(0.5, -0.75), ncol=1)
+ax.set_title(f"Offline lessons: {100 * ls_['grounding_fidelity']:.1f}% of sentences verbatim from the student's notes", fontsize=9)
+save(fig, "fig_v2_grounding.png")
+
+# v2-7 lesson sections per level --------------------------------------------
+sec = ls_["mean_sections_by_level"]
+fig, ax = plt.subplots(figsize=(5.8, 2.8))
+labs = list(sec)
+ax.bar(labs, [sec[k] for k in labs], color=BLUE)
+for i, k in enumerate(labs):
+    ax.text(i, sec[k] + 0.12, f"{sec[k]:.1f}", ha="center", fontsize=8)
+ax.set_ylabel("mean sections per lesson")
+ax.set_ylim(0, max(sec.values()) + 1.2)
+ax.set_title(f"Lesson sections by explanation level ({ls_['topics']} topics)", fontsize=9)
+save(fig, "fig_v2_lesson_sections.png")
+
+# v2-8 planner invariants ---------------------------------------------------
+ck = V2["planner"]["checks"]
+rows = [("within daily budget", ck["within_budget"], ck["plans"]), ("<= max tasks", ck["within_max_tasks"], ck["plans"]),
+        ("<= 2 tasks per subject", ck["per_subject_cap"], ck["plans"]), ("0-minute day -> no tasks", ck["empty_when_budget_zero"], ck["zero_budget_cases"]),
+        ("confused topic first", ck["confused_first"], ck["confused_cases"]), ("exam subject first", ck["exam_subject_first"], ck["exam_cases"])]
+fig, ax = plt.subplots(figsize=(6.2, 2.8))
+y = np.arange(len(rows))
+ax.barh(y, [a / b for _, a, b in rows], color=TEAL)
+for yy, (_, a, b) in zip(y, rows):
+    ax.text(a / b + 0.01, yy, f"{a}/{b}", va="center", fontsize=7.5)
+ax.set_yticks(y)
+ax.set_yticklabels([r[0] for r in rows])
+ax.invert_yaxis()
+ax.set_xlim(0, 1.2)
+ax.set_xlabel(f"share of random learning states ({ck['plans']} plans)")
+save(fig, "fig_v2_planner_checks.png")
+
+# v2-9 latency --------------------------------------------------------------
+lat = V2["latency"]
+items = sorted(lat.items(), key=lambda kv: kv[1]["median"])
+fig, ax = plt.subplots(figsize=(6.4, 3.3))
+y = np.arange(len(items))
+ax.barh(y, [v["median"] for _, v in items], color=BLUE, label="median")
+ax.scatter([v["p95"] for _, v in items], y, color=AMBER, zorder=3, s=20, label="95th percentile")
+for yy, (_, v) in zip(y, items):
+    ax.text(v["p95"] + 0.4, yy, f"{v['median']:.1f}", va="center", fontsize=7)
+ax.set_yticks(y)
+ax.set_yticklabels([k for k, _ in items], fontsize=7)
+ax.set_xlabel("milliseconds (in-process, 6 subjects, 36 topics, 753 chunks, 30 calls)")
+ax.legend(frameon=False, fontsize=7.5, loc="lower right")
+save(fig, "fig_v2_latency.png")
+
+# v2-10 objectives v1 vs v2 (statuses as stated in docs/REPORT_FACTS.md, section 1) ---
+OBJ = [("1 Ingest syllabi, extract units/topics", "PARTLY", "MET"), ("2 Semantic (embedding) search", "NOT MET", "NOT MET"),
+       ("3 QA strictly from notes, cited", "MET", "MET"), ("4 Context compression", "PARTLY", "PARTLY"),
+       ("5 Roadmaps and revision schedules", "PARTLY", "MET"), ("6 Coverage / velocity dashboard", "PARTLY", "MET")]
+SC = {"NOT MET": ("#f6d9dd", C["rose"]), "PARTLY": ("#fcefd3", AMBER), "MET": ("#dcefe4", C["green"])}
+fig, ax = plt.subplots(figsize=(6.6, 2.9))
+ax.axis("off")
+ax.set_xlim(0, 10)
+ax.set_ylim(0, len(OBJ) + 1)
+ax.text(6.4, len(OBJ) + 0.4, "v1 (Oct 2026)", ha="center", fontsize=8.5, fontweight="bold", color=INK)
+ax.text(8.6, len(OBJ) + 0.4, "v2 (redesign)", ha="center", fontsize=8.5, fontweight="bold", color=INK)
+for i, (name, a, b) in enumerate(OBJ):
+    yy = len(OBJ) - i - 0.3
+    ax.text(0.1, yy, name, va="center", fontsize=8, color=INK)
+    for xc, st in ((6.4, a), (8.6, b)):
+        fc, ec = SC[st]
+        ax.add_patch(plt.Rectangle((xc - 0.95, yy - 0.33), 1.9, 0.66, fc=fc, ec=ec, lw=1))
+        ax.text(xc, yy, st, ha="center", va="center", fontsize=7.6, color=ec, fontweight="bold")
+ax.set_title("Batch objectives before and after the redesign (objective 3: abstention also improved)", fontsize=9)
+save(fig, "fig_v1_v2_objectives.png")
