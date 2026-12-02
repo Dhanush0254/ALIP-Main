@@ -4,7 +4,6 @@ node_modules/
 frontend/dist/
 __pycache__/
 *.pyc
-.pytest_cache/
 instance/*
 !instance/.gitkeep
 uploads/*
@@ -15,3 +14,4 @@ experiments/chunks.json
 experiments/dense_sims.npy
 experiments/run*.log
 experiments/pytest_out.txt
+.pytest_cache/

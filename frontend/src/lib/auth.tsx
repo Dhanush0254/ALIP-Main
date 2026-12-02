@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
-import { api, clearAuthToken, setAuthToken, type LoginResponse, type User } from "@/lib/api";
+import { api, type User } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
 interface AuthValue {
@@ -9,7 +9,7 @@ interface AuthValue {
   /** True only while the very first "who am I" check is in flight. */
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
-  register: (username: string, password: string, interests: string) => Promise<void>;
+  register: (username: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -24,34 +24,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const me = useQuery({
     queryKey: keys.me,
-    queryFn: async () => {
-      const { data } = await api.get<User | null>("/auth/me");
-      if (!data) clearAuthToken();
-      return data;
-    },
+    queryFn: async () => (await api.get<User | null>("/auth/me")).data,
     retry: false,
     staleTime: 5 * 60_000,
   });
 
   const login = useCallback(
     async (username: string, password: string) => {
-      const { data } = await api.post<LoginResponse>("/auth/login", { username, password });
-      if (data.token) setAuthToken(data.token);
+      const { data } = await api.post<User>("/auth/login", { username, password });
       dropUserData(qc);
-      qc.setQueryData<User>(keys.me, { id: data.id, username: data.username, interests: data.interests });
+      qc.setQueryData(keys.me, data);
     },
     [qc],
   );
 
-  const register = useCallback(async (username: string, password: string, interests: string) => {
-    await api.post("/auth/register", { username, password, interests });
+  const register = useCallback(async (username: string, password: string, displayName: string) => {
+    await api.post("/auth/register", { username, password, display_name: displayName });
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await api.post("/auth/logout");
     } finally {
-      clearAuthToken();
       dropUserData(qc);
       qc.setQueryData(keys.me, null);
     }

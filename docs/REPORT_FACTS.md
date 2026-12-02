@@ -1,249 +1,332 @@
-# REPORT FACTS - Adaptive Learning Intelligence Platform (CSE-A-A1)
+# REPORT FACTS - Adaptive Learning Intelligence Platform (CSE-A-A1), version 2 (semester-aware redesign)
 
-Single source of truth for every document in this documentation run. All numbers come from files in this repository:
-`experiments/results.json`, `experiments/api_latency.json`, `experiments/quiz_audit.json`,
-`experiments/pytest_report.xml`, the scripts in `scripts/`, and the code itself. Nothing here is estimated.
+Single source of truth for every document in this documentation run. Every number comes from a file in this repository:
+`experiments/results_v2.json` (redesign, `scripts/run_experiments_v2.py`), `experiments/results.json`, `experiments/api_latency.json`,
+`experiments/quiz_audit.json` (version 1 baseline, `scripts/run_experiments.py`), `experiments/pytest_report.xml`, the scripts in
+`scripts/` and the code. Nothing is estimated. Where something was not measured it says so.
 
-Measured on 2026-10-25. Machine: Intel Core i5-12500 (6 cores / 12 threads), 15.7 GB RAM, Windows 11 Pro, CPU only
-(no GPU). Python 3.11.9, scikit-learn 1.5.1, NumPy 1.26.4, FastAPI 0.115.0, uvicorn 0.30.6, Flask 3.0.3,
-Node 24.19, React 19, Vite 8. The machine was shared with other jobs; timings are medians of repeated runs.
+Measured on 2026-12-01 (v2) and 2026-10-25 (v1). Machine: 12th Gen Intel Core i5-12500 (6 cores / 12 threads), 15.7 GB RAM,
+Windows 11 Pro, CPU only. Python 3.11.9, scikit-learn 1.5.1, NumPy 2.4.6, FastAPI 0.115.0, PyMuPDF 2.2, RapidOCR (ONNX) 1.4.4,
+python-docx 1.1.2, Node 24.19, React 19, Vite 8, TypeScript 7. The machine was shared with other jobs; timings are medians.
+**LLM mode was not measured** (no API key on the machine): every result below is the offline engine.
 
 ---
+
+## 0. What changed and why (the story the documents tell)
+
+Version 1 (Oct 2026) was a document-upload chatbot: upload PDF/DOCX/TXT -> TF-IDF retrieval -> extractive answer, cloze quiz,
+and a roadmap of weak quiz keywords. Its own evaluation (sections 6-7 below) showed the gaps: topics were TF-IDF keywords,
+"UNIT-I"/"Module" headings were not recognised (0/5), DOCX tables and scans were lost, 9 of 12 off-topic questions were answered,
+progress = quiz accuracy only, no revision schedule, no notion of semester, timetable, exams or syllabus structure.
+
+Version 2 (this redesign, driven by the change request `Changes/` / `CSE-Changes.md`) rebuilds the product around the student's
+academic journey: **Timetable -> Semester -> Subjects -> Syllabus -> Units -> Topics -> Notes -> Learning -> AI tutor -> Progress ->
+Revision -> Personalised daily plan.** The TF-IDF retrieval core and the extraction utilities were kept and improved; the
+document-centric endpoints and pages were replaced. Review and gap analysis: `docs/ALIP_REDESIGN.md`.
 
 ## 1. Project identity
 
 | Item | Value |
 |---|---|
 | Title | Adaptive Learning Intelligence Platform Using Educational Document Analysis and Personalized Learning Analytics |
-| Short product name | Adaptive Learning Intelligence Platform (ALIP); UI brand "AdaptiveLearning" |
+| Product name | ALIP - Adaptive Learning Intelligence Platform (UI brand "ALIP · Adaptive Learning") |
 | Batch | CSE-A, Batch 01 (CSE-A-A1) |
-| Domain | Artificial Intelligence, Learning Analytics, Retrieval-Augmented Generation (RAG) |
+| Domain | AI in education, learning analytics, retrieval-augmented learning, document understanding |
 | Students | A DHANUSH (23K91A0501), ALE VIJAYALAXMI (23K91A0508), BURRI MALLIKARJUN (23K91A0549), ATRAGADA NAGATRIMURTHULU (23K91A0517) |
 | Guide | RAGHAVENDRA (designation not given: keep placeholder) |
-| College, department head, principal, academic year | not given: keep the template's square-bracket placeholders |
-| Base paper | D. Zhang, H. Yu, J. Huo, M. Su, "SAC-RAG: Semantic Adaptive Context Compression for Retrieval-Augmented Generation," IEEE Access, vol. 14, pp. 117406-117418 (page range from the PDF footers), 2026, DOI 10.1109/ACCESS.2026.3718025 |
-| Supporting papers (archived_base_papers/) | An LLM-Powered Assessment RAG for Higher Education (arXiv 2601.06141, 2026); TutorLLM: Customizing Learning Recommendations with Knowledge Tracing and RAG (arXiv 2502.15709, 2025) |
-| Ports | backend 8301, frontend 5301 (original Flask interface on 5000) |
+| College, HOD, principal, academic year | not given: keep square-bracket placeholders |
+| Base paper | D. Zhang, H. Yu, J. Huo, M. Su, "SAC-RAG: Semantic Adaptive Context Compression for Retrieval-Augmented Generation," IEEE Access, vol. 14, pp. 117406-117418, 2026, DOI 10.1109/ACCESS.2026.3718025 |
+| Supporting papers | An LLM-Powered Assessment RAG for Higher Education (arXiv 2601.06141, 2026); TutorLLM: Customizing Learning Recommendations with Knowledge Tracing and RAG (arXiv 2502.15709, 2025) |
+| Ports | backend 8301 (also serves the built frontend in production), frontend dev server 5301; original Flask app 5000 |
 
-### Batch literature survey table (5-batch file `5.LITERATURE SURVEY.docx`)
-1. SAC-RAG: Semantic Adaptive Context Compression for RAG - IEEE Access, 2026 (base paper)
-2. Optimizing Retrieval-Augmented Generation of Medical Content for Spaced Repetition Learning - Proc. 17th Int. Conf. on Computer Supported Education, 2025
-3. Automatic Teaching Platform on Vision Language Retrieval Augmented Generation - 2025 IEEE Integrated STEM Education Conference (ISEC), 2025
-4. Democratizing Financial Education: An API-Driven Platform Powered by Retrieval-Augmented Generation - 2025 Int. Conf. on Education Technology and Computers (ICETC)
-5. Student-designed educational resources for Lean: exploring ChatGPT and Retrieval-Augmented Generation - ZDM Mathematics Education, 2026
+### Batch literature survey (`5.LITERATURE SURVEY.docx`)
+1. SAC-RAG (base paper), IEEE Access 2026. 2. Optimizing RAG of Medical Content for Spaced Repetition Learning, CSEDU 2025.
+3. Automatic Teaching Platform on Vision Language RAG, IEEE ISEC 2025. 4. Democratizing Financial Education: An API-Driven Platform
+Powered by RAG, ICETC 2025. 5. Student-designed educational resources for Lean: exploring ChatGPT and RAG, ZDM Mathematics Education 2026.
+(Items 2-5: only titles, venues and years are known - no authors, DOIs or results; cite them as given and mark "details not verified".)
 
-(Only titles, years and venues are known for items 2-5; no authors, DOIs or results. Do not invent any. Cite them in the
-reference list with the data the batch file gives and mark "details not verified"; do not quote results from them.)
-
-Gap stated in the batch documents: existing RAG work targets general question answering and context compression; none of the
-surveyed systems combines document ingestion, syllabus-grounded tutoring and progress analytics for a student's own curriculum.
-
-### Batch objectives (`6.OBJECTIVES&PROBLEM STATEMENT.docx`) and their status in the product
-| # | Objective | Status (measured / read from code) |
-|---|---|---|
-| 1 | Document ingestion that parses syllabi, notes, question banks and extracts subjects, units, topics | PARTLY. PDF/DOCX/TXT parsed (pypdf, python-docx). Subject/unit hints only for headings "Subject:", "Course:", "Unit N:", "Chapter N:" (Arabic numerals): unit recall 36/36 on the corpus, but 0/5 for "UNIT-I", "Unit I:", "Module 1:" and "1. Title". Topics = hints + TF-IDF keywords (max 12). DOCX tables ignored. Scanned PDFs give no text. |
-| 2 | Vector embeddings for semantic (not keyword) search | NOT MET. The shipped retriever is TF-IDF + cosine (sparse lexical vectors), not learned embeddings. A dense BGE-small reference was measured only as an experiment (not in the product). |
-| 3 | RAG QA that answers strictly from the uploaded material and cites the source | MET for extractive mode: 100 % of answer words come from the retrieved chunks, every answer lists source file + passage + match score. Weakness: 9/12 off-topic questions still got an answer (no relevance threshold). LLM mode (Claude) exists in code but was NOT measured (no API key). |
-| 4 | Semantic context compression within the model context window | PARTLY. No learned/LLM compression like SAC-RAG. The extractive sentence selection step shrinks 720 words of retrieved context to about 90 words (87.5 % fewer words) but loses answer-key recall (0.861 -> 0.667). No question-type routing. |
-| 5 | Personalised study roadmaps and revision schedules from coverage and performance | PARTLY. Roadmap = per-topic quiz accuracy bucketed High (<50) / Medium (50-79.9) / Low (>=80), sorted. No revision schedule / spaced repetition, no coverage model. Topics are single TF-IDF keywords (some generic: "using", "used", "normal"). |
-| 6 | Dashboard with curriculum coverage, study velocity, engagement | PARTLY. Dashboard shows documents uploaded, questions asked, quiz questions attempted, subject-wise quiz accuracy bar chart, five recent documents. No coverage %, no study velocity over time. |
-
----
-
-## 2. Architecture summary (from the code)
-
-* **Frontend** (`frontend/`): React 19 + TypeScript + Vite 8 + Tailwind CSS 4, TanStack Query, axios, Recharts, framer-motion, GSAP, Lenis, Radix UI, sonner toasts.
-  53 TS/TSX source files, 4,867 lines (+ 385 lines CSS). Pages: Landing, Login, Register, Upload, Documents, Ask, Quiz, Roadmap, Dashboard, NotFound.
-  Light and dark themes (`alip-theme` in localStorage). `npm run build` (tsc --noEmit + vite build) succeeds in 8.7 s; largest chunks (gzip): index 121.5 kB, charts 111.4 kB, motion 102.3 kB, api 45.9 kB; every page is a lazy chunk under 20 kB raw.
-* **Backend** (`backend/main.py`, 430 lines): FastAPI, 14 endpoints, signed session cookie `alip_session` (Starlette SessionMiddleware, SameSite=Lax, 7 days, https_only=False), CORS limited to http://localhost:5301 and 127.0.0.1:5301, Pydantic request bodies, Werkzeug password hashing and `secure_filename`.
-* **Shared modules**: `db.py` (SQLite schema, 74 lines), `config.py`, `utils/text_extraction.py` (127), `utils/rag_engine.py` (120), `utils/quiz_generator.py` (84), `app.py` (402 lines, original Flask UI; also holds `get_engine_for_user` and the per-user in-memory index cache `_rag_cache`). Python application code total 1,252 lines in 9 files.
-* **Storage**: SQLite `instance/app.db` (5 tables), uploaded originals in `uploads/<user_id>/`.
-* **Optional LLM**: if `ANTHROPIC_API_KEY` is set, `RAGEngine._llm_answer` calls the Anthropic API (model string `claude-sonnet-4-6`, max_tokens 500, prompt: answer using ONLY the context); any exception falls back silently to the extractive answer. NOT measured.
-* **Original Flask interface** (port 5000, Jinja templates, Bootstrap) still works and shares db.py and utils/.
-
-### Endpoints (14)
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /api/health | status + llm_enabled |
-| POST | /api/auth/register | create user (201; 400 empty, 409 duplicate) |
-| POST | /api/auth/login | session cookie (401 on failure) |
-| POST | /api/auth/logout | clear session |
-| GET | /api/auth/me | current user or null |
-| GET | /api/dashboard | counts, subject accuracy, 5 latest documents |
-| GET | /api/documents | list with chunk counts |
-| POST | /api/documents | upload (multipart: document, subject); 400 type, 413 >16 MB |
-| DELETE | /api/documents/{id} | delete document, chunks, file |
-| POST | /api/ask | RAG answer + sources |
-| GET | /api/ask/history | last 10 questions |
-| POST | /api/quiz/generate | 5 cloze questions from one document (answers kept server-side) |
-| POST | /api/quiz/submit | grade, store per-topic results |
-| GET | /api/roadmap | topics with accuracy, attempts, priority |
-
-### Database (db.py)
-`users(id, username UNIQUE, password_hash, interests, created_at)` 1-N `documents(id, user_id FK, filename, filepath, subject, topics JSON text, uploaded_at)` 1-N `chunks(id, document_id FK, chunk_index, text)`;
-`users` 1-N `queries(id, user_id FK, question, answer, sources JSON text, created_at)`; `users` 1-N `quiz_results(id, user_id FK, subject, topic, correct 0/1, created_at)`.
-All FKs ON DELETE CASCADE, `PRAGMA foreign_keys=ON`. quiz_results has no FK to documents (subject and topic stored as text).
-
-### Algorithms (exact parameters in code)
-* Text extraction: pypdf `PdfReader` page text; python-docx paragraphs; UTF-8 text. `clean_text` collapses spaces/tabs and 3+ newlines.
-* Chunking: word windows, `chunk_size=180`, `overlap=30` (stride 150).
-* Subject/unit hints: regexes `^subject\s*[:-]`, `^course\s*[:-]`, `^unit\s*\d+\s*[:-]`, `^chapter\s*\d+\s*[:-]`; de-duplicated, capped 15, each <120 characters.
-* Topics: TF-IDF (unigram+bigram, English stop words, max 500 features) summed over sentences (>15 chars); hints first, then keywords; at most 12 topics.
-* Retrieval: `TfidfVectorizer(stop_words="english", ngram_range=(1,2))` fit on the user's chunks; cosine similarity with the query; top_k=4, scores <=0 dropped. Index rebuilt after every upload/delete.
-* Extractive answer: split retrieved chunks into sentences (>20 chars), TF-IDF vectorise [query + sentences], rank by cosine, keep top 4 with score >0 (fallback first 3 sentences; if no sentences, first 500 chars of the best chunk), join with spaces. No retrieved chunk -> "No relevant content was found in your uploaded documents ...".
-* Quiz generator: TF-IDF of the whole document (words with 4+ letters), top 40 terms; sentences 26-219 characters shuffled; for each sentence the first unused term occurring as a whole word is blanked (first occurrence); 3 random other terms as distractors; options shuffled; 5 questions; unseeded `random`.
-* Roadmap: per topic, accuracy = 100 x correct / attempts; High if <50, Medium if <80, else Low; sorted by (priority, accuracy).
-
----
-
-## 3. Dataset facts (evaluation corpus built for this documentation run)
-
-The product has no ML training set. To measure it, `scripts/fetch_corpus.py` builds a six-subject "notes" corpus from English Wikipedia
-(CC BY-SA 4.0; each article pinned to a revision id in `experiments/corpus_manifest.json`; text kept out of git, rebuilt by the script).
-Each subject is one file with `Subject: ...` and six `Unit n: <article>` sections (the layout the document analyser recognises). Math markup
-(`{\displaystyle ...}`) is stripped; each article is capped at 3,200 words.
-
-| File (subject) | Articles | Words | Chunks (180/30) |
+### Batch objectives and status in version 2
+| # | Objective | v1 status | v2 status (measured / read from code) |
 |---|---|---|---|
-| 01 Data Structures | Stack, Queue, Linked list, Binary search tree, Hash table, Heap | 15,072 | 101 |
-| 02 Operating Systems | Deadlock, Scheduling, Memory paging, Semaphore, Virtual memory, Thread | 16,797 | 112 |
-| 03 Database Systems | Database normalization, ACID, B-tree, Relational model, Database index, Concurrency control | 15,504 | 104 |
-| 04 Computer Networks | TCP, DNS, OSI model, Routing, Network congestion, DHCP | 17,618 | 118 |
-| 05 Machine Learning | Overfitting, Gradient descent, Decision tree learning, Naive Bayes, K-means, SVM | 18,346 | 123 |
-| 06 Algorithms | Dijkstra, Merge sort, Quicksort, Binary search, Dynamic programming, BFS | 17,107 | 114 |
-| **Total** | 36 articles | **100,444 words** | **672 chunks** (mean 179.2 words) |
-
-Questions: 72 hand-written questions (`scripts/eval_questions.py`), 12 per subject, 24 each of three types matching the base paper's taxonomy (fact, definition, reasoning; typed by question wording).
-Gold evidence = a sentence fragment copied from the corpus (verified to occur exactly once); a retrieved chunk is a hit when it contains it. Each evidence string lies wholly inside at least one chunk (72/72).
-`answer_any` strings test the generated answer. 12 further off-topic questions (football, cooking, geography, ...) test abstention.
-Split: no training; all 72 questions are test questions. Licence of the corpus text: CC BY-SA 4.0 (Wikipedia). The bundled demo file `sample_data/sample_notes_data_structures.txt` (619 words, 4 chunks) is the project's own and was used for the UI screens.
+| 1 | Ingest syllabi, notes, question banks; extract subjects, units, topics | PARTLY | MET for syllabi and timetables: syllabus parser recognises UNIT-I/Unit 1/Module/Chapter/next-line titles/hours/multi-course files; on 8 hand-labelled syllabi: 31/31 units, 31/31 unit titles, topic+subtopic items F1 0.993 (149 gold), hierarchy pairs F1 1.000 (v1 heading detector: 8/31 units). Timetable parser: 175/175 slots on 6 generated timetables (DOCX, text, PDF, PNG/OCR). Notes: PDF (PyMuPDF), DOCX incl. tables, TXT/MD, images and scans via OCR. Question banks: not specially handled (uploaded as ordinary notes). |
+| 2 | Vector embeddings for semantic search | NOT MET | NOT MET (unchanged): retrieval is still sparse TF-IDF (now scope-aware). Dense retrieval remains future work. |
+| 3 | RAG QA strictly from the uploaded material, citing sources | MET (extractive) with weak abstention | MET (offline): tutor answers cite file + page; relevance thresholds added: off-topic refused 7/12 on the subject page and 6/12 on the topic page (v1: 3/12); all 72 in-scope questions answered. LLM mode with "Beyond your notes" labelling exists in code, NOT measured. |
+| 4 | Semantic context compression | PARTLY | PARTLY (unchanged): extractive sentence selection only; no LLM compression. Topic-scoped retrieval narrows context to the current topic/subject. |
+| 5 | Personalised study roadmaps and revision schedules | PARTLY | MET: daily planner with reasons per task, spaced revision (configurable 1-3-7-14-30 day ladder with again/hard/good/easy), invariants verified on 400 random learning states. No learned knowledge-tracing model. |
+| 6 | Dashboard: coverage, velocity, engagement | PARTLY | MET: syllabus coverage per semester/subject/unit, topic states, minutes studied per day (30 days), doubts, revisions, practice accuracy, learning-history timeline. |
 
 ---
 
-## 4. Measured results (experiments/results.json)
+## 2. Architecture (version 2, from the code)
 
-### 4.1 Retrieval, 672 chunks, 72 questions (Hit@k = gold evidence inside one of the top-k chunks; MRR@10)
-| Retriever | Hit@1 | Hit@3 | Hit@4 | Hit@10 | MRR@10 |
+* **Frontend** (`frontend/src`, 75 TS/TSX files, 11,950 lines): React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, Radix UI,
+  Recharts, sonner toasts. Pages: Landing, Login, Register, Dashboard, Setup (4-step wizard), Semester (timetable grid / exams /
+  all semesters), TimetableImport (review screen), Subjects, SubjectWorkspace, SyllabusImport (structure review editor), UnitWorkspace,
+  TopicLearning, Planner, Revision, Progress, Tutor, Settings, NotFound. Shared study components: Markdown (safe renderer),
+  Status (topic-state badges and menu, grounding labels), TutorPanel (context-aware tutor), Materials (upload/list/rename/replace/
+  reprocess/delete), UnassignedMaterials (files from v1). "Study desk" design system: solid surfaces, one accent, light/dark.
+  `npm run build` (type check + production build) succeeds; largest chunks: index 376.8 kB (117.4 kB gzip), charts 368.0 kB (106.8),
+  motion 139.9 kB (46.4), api 129.3 kB (45.9); TopicLearning 26.5 kB.
+* **Backend** (`backend/`, 20 Python files, 4,983 lines): FastAPI app `main.py` (session cookie, CORS, security headers, readable
+  validation errors, serves `frontend/dist` in production); `database.py` (schema + versioned migrations via `PRAGMA user_version`);
+  `deps.py` (current user, ownership check returning 404 for foreign ids, upload validation, file storage); routers `auth.py`,
+  `academic.py`, `materials.py`, `learning.py`, `study.py`; services `extraction.py`, `processing.py`, `timetable_parser.py`,
+  `syllabus_parser.py`, `retrieval.py`, `learning.py`, `planner.py`, `summary.py`, `llm.py`.
+* **82 API endpoints** (+ /api/docs and /api/openapi.json): auth and settings, setup status, semesters, exams, timetable, subjects, syllabus, units, topics, materials, topic learning (detail, open, status, events, lesson, resources, practice, saved explanations), study sessions, tutor, planner, revision, progress, dashboard, health. Full list: `GET /api/docs`.
+* **Database**: SQLite, **23 tables** (5 from v1 kept and extended + 18 new), every row owned by a user, FKs with ON DELETE
+  CASCADE/SET NULL, CHECK constraints (status enums, dates/times ordered, score <= total), 29 indexes, migration 1 upgrades a v1
+  database in place (tested; the real `instance/app.db` was upgraded with no FK violations; v1 uploads appear as "unsorted materials").
+  Tables: users, semesters, subjects, exams, timetable_entries, units, topics (parent_id -> subtopics), documents (materials and
+  syllabi; subject/unit/topic link, status), chunks (page), processing_jobs, topic_progress, revision_schedule, learning_sessions,
+  activity_events, study_preferences, study_plans, study_tasks, generated_resources, saved_notes, tutor_messages,
+  assessment_attempts; legacy queries, quiz_results.
+* **Optional LLM** (`services/llm.py`): Anthropic SDK, default model `claude-opus-5-5` (env `ANTHROPIC_MODEL`), structured JSON output
+  for lessons/resources/parsers, image input for OCR fallback. Any failure falls back to the offline engine. NOT measured.
+
+### Main algorithms (exact parameters)
+* **Upload pipeline**: validate extension + file signature (PDF `%PDF`, DOCX zip, PNG/JPEG/WEBP magic, text without NUL), size <= 20 MB,
+  <= 10 files per request, stored as `uploads/<user>/<random12>_<secure name>`; background task: extract -> clean -> chunk -> index;
+  status queued -> processing -> ready | needs_ocr | failed; every run logged in processing_jobs; stuck jobs marked failed at start-up.
+* **Extraction**: PyMuPDF text per page; pages with < 40 characters are rendered at 200 dpi and OCR'd (RapidOCR, then Claude vision if
+  configured); DOCX paragraphs + tables (cells joined with " | "); images OCR'd. Cleaning: hyphenated line breaks joined, page-number
+  lines removed, bullets normalised.
+* **Chunking**: sentence/line-aware, ~170 words per chunk, overlap = whole trailing sentences up to 35 words, never across pages;
+  chunk text keeps line breaks. On the evaluation corpus: 753 chunks, mean 145 words.
+* **Timetable parser**: tables from DOCX / PyMuPDF `find_tables` / OCR boxes laid out as a grid / text lines split on `|`, tabs or 2+
+  spaces; detects days in rows or columns, time ranges (12-hour afternoon times mapped to 13:00+), period numbers (arabic/roman),
+  merged cells (labs spanning periods = one slot), breaks/lunch, labs, free periods, room in brackets, course codes; legend tables
+  (code / abbreviation / subject name / faculty) resolve abbreviations; semester number and academic year from the text. Claude
+  fallback when < 4 slots found or for OCR input (if configured). Output is a draft for the review screen.
+* **Syllabus parser**: unit headings `UNIT|Module|Chapter|Part|Block` + roman/arabic number, title inline or on the next line, hours
+  `(10 Hours)` extracted; unit body -> segments (bullets, or ". " / "; " outside brackets); "Heading: a, b, c" -> topic + subtopics,
+  otherwise comma-separated topics; stops at Text Books / References / Course Outcomes; objectives captured; several courses in one
+  file -> the block whose preceding text names the subject; no headings -> one "Syllabus" unit with a warning; course code and
+  credits (incl. "L T P C 3 0 0 3"). Draft is edited before saving.
+* **Scoped retrieval**: TF-IDF (1-2 grams, sublinear tf, English stop words) over the student's ready material chunks of the current
+  subject; final score = cosine x (1 + boost) with boost topic 0.6, subtopic 0.5, unit 0.25, subject 0.08; minimum cosine 0.04;
+  if the subject has nothing relevant, other subjects of the semester are searched and the result is flagged "widened". Index cached
+  (LRU 32, keyed by chunk ids).
+* **Tutor relevance thresholds (offline)**: answer only if cosine >= 0.10 (>= 0.05 for chunks of the current topic's own notes;
+  >= 0.15 when widened to other subjects); otherwise "I couldn't find anything about this in your uploaded notes ..." Thresholds were
+  chosen on the evaluation questions themselves (see 4.4) - a limitation.
+* **Lessons (offline)**: sentences of the topic's context ranked by TF-IDF similarity to topic + subtopics; sections picked by pattern:
+  definition (is/are/refers to/defined as), steps (step n / first / then / finally), examples (for example / e.g. / such as),
+  applications (used in / applications), advantages/limitations; 6 levels select different sections (standard 8, simple 3, beginner 5,
+  detailed 9, exam 6 incl. question patterns from the syllabus, examples 5). Objectives from syllabus subtopics; time estimate
+  20 + 8 x subtopics + notes length, 15-90 min. Every section labelled origin notes / syllabus / supplementary.
+* **Caching**: lessons and the six resources stored in `generated_resources` keyed (topic, kind, level) with a SHA-1 of the source
+  chunks + topic + subtopics + engine; regenerated only when the notes change or the student presses Regenerate.
+* **Resources (offline)**: summary (6 key points), key concepts (8), flashcards (definition sentences -> "What is X?", ~12), MCQ
+  (cloze on TF-IDF terms of the topic context, 6, answer key kept server-side), short-answer (sentences mentioning each subtopic),
+  revision notes (Markdown).
+* **Progress states**: not_started, learning, understood, confused, needs_revision. Opening a topic only moves not_started -> learning.
+  understood is set by the student or restored after a successful revision. Practice score < 50 % moves understood/learning ->
+  needs_revision. A due revision date moves understood -> needs_revision with the reason. Signals stored: opens, time (visible-tab
+  seconds, capped by wall-clock on the server), explanations viewed, doubts asked, revisions done, practice correct/total.
+* **Spaced revision**: intervals default [1, 3, 7, 14, 30] days (configurable, increasing, 1-180); first revision intervals[0] days after
+  "understood"; again -> step 0, due tomorrow, needs_revision; hard -> same step, half interval (>= 1); good -> next step; easy -> two
+  steps. Example ladder measured: good 3 d, good 7 d, easy 30 d, hard 15 d, again 1 d, good 3 d.
+* **Planner score** per top-level topic: confused 3.0 + 2u; needs revision / due 2.5 + 2u; learning 2.0 + 2u; not started 1.0 + 3u +
+  syllabus-order bonus (0.6 - 0.05 x rank, >= 0); understood only if exam <= 7 days (0.8 + u); + 1.5 if practice accuracy < 60 % over
+  >= 3 questions; - 1.0 if skipped in the last 2 days; u = clamp((45 - days to exam)/45, 0, 1). Tasks added in score order until the
+  day's minutes are used (learn = topic estimate or 40, continue 30, revise 20, clarify 25), at most `max_tasks`, at most 2 per subject;
+  each task stores its reasons. Re-plan keeps done/skipped/manual/rescheduled tasks.
+
+---
+
+## 3. Datasets and fixtures
+
+* **Notes corpus** (unchanged from v1): 6 subjects x 6 Wikipedia articles (CC BY-SA 4.0, pinned revisions, `scripts/fetch_corpus.py`),
+  100,444 words; **72 hand-written questions** (24 fact / 24 definition / 24 reasoning, `scripts/eval_questions.py`) + 12 off-topic
+  questions. In v2 each article is uploaded as the notes of its own topic (36 topics, one per unit).
+* **Syllabus fixtures** (`scripts/syllabus_fixtures.py`): 8 syllabi written by the team in common Indian B.Tech layouts (UNIT - I with
+  "Heading: list", titles on the next line with hours, Module numbering with semicolons, Chapter with bullets, "Unit n - Title:" inline,
+  a two-course file, no headings, a DOCX file); expected outlines labelled by hand: 31 units, 149 topic/subtopic items, 58 topic->subtopic pairs.
+  **Caveat: written by the same team that wrote the parser; not real university files.**
+* **Timetable fixtures** (generated in `run_experiments_v2.py`): 6 timetables with known answers (175 slots): DOCX grid + legend
+  (12-hour times), text with pipes, days as columns, ruled PDF table, PNG image (OCR), DOCX with period row + time row + merged lab.
+  **Caveat: generated layouts; real college timetables are messier (merged headers, handwriting, photos at an angle) - not measured.**
+
+---
+
+## 4. Version 2 results (`experiments/results_v2.json`)
+
+### 4.1 Syllabus -> structure (8 fixtures)
+| Measure | Result |
+|---|---|
+| Fixtures with the exact number of units | 8 / 8 (31 / 31 units) |
+| Unit titles correct | 31 / 31 |
+| Topic + subtopic items (micro) | precision 0.993, recall 0.993, F1 0.993 (149 gold, 149 predicted) |
+| Topic -> subtopic pairs | precision 1.000, recall 1.000 (58 pairs) |
+| v1 heading detector on the same files | 8 / 31 unit headings ("Unit n -" and "Chapter n -" only) |
+| Parse time | median 0.34 ms per syllabus |
+The only error: in the file with no unit headings, the course-title line "Python Programming" was merged into the first topic
+("Python Programming Data types"). The multi-course file correctly used the Machine Learning block and warned about two courses.
+
+### 4.2 Timetable extraction (6 generated timetables)
+| Case | Method | Slots | Precision / Recall | Parse time |
+|---|---|---|---|---|
+| DOCX grid + legend, 12-hour times | table | 30 | 1.00 / 1.00 | 27 ms |
+| Text with pipes | text | 30 | 1.00 / 1.00 | 0.3 ms |
+| Days as columns | text | 30 | 1.00 / 1.00 | 0.2 ms |
+| Ruled PDF table | table (PyMuPDF) | 30 | 1.00 / 1.00 | 1,161 ms |
+| PNG image | OCR (RapidOCR) | 30 | 1.00 / 1.00 | 2,687 ms |
+| DOCX period row + time row + merged lab | table | 25 | 1.00 / 1.00 | 23 ms |
+| **Total** | | **175** | **175 / 175 correct** | |
+Legend resolution: all 7 subjects found in each case; semester "2" and academic year "2026-27" detected from the DOCX heading.
+
+### 4.3 Topic-scoped retrieval (72 questions, 753 chunks, 36 topic notes)
+Hit@k = the gold evidence is inside one of the top-k chunks.
+| Where the question is asked | Hit@1 | Hit@3 | Hit@4 | Hit@10 | MRR@10 |
 |---|---|---|---|---|---|
-| **TF-IDF 1-2 gram (shipped)** | 0.403 | 0.736 | 0.792 | 0.931 | 0.588 |
-| TF-IDF unigram | 0.389 | 0.694 | 0.778 | 0.944 | 0.577 |
-| BM25 (k1 1.5, b 0.75) | 0.500 | 0.792 | 0.833 | 0.944 | 0.659 |
-| TF-IDF + LSA (200 dims) | 0.431 | 0.681 | 0.764 | 0.958 | 0.585 |
-| BM25 + LSA (min-max, 0.5/0.5) | 0.500 | 0.819 | 0.833 | 0.944 | 0.658 |
-| Dense BGE-small-en-v1.5 (quantised ONNX via fastembed, 384-d) | 0.431 | 0.750 | 0.778 | 0.917 | 0.588 |
-| BM25 + dense (min-max, 0.5/0.5) | **0.556** | **0.833** | **0.889** | **0.958** | **0.709** |
+| Whole semester (no context, like v1) | 0.431 | 0.764 | 0.792 | 0.944 | 0.600 |
+| **Subject page** (candidates = subject's notes) | **0.486** | **0.819** | **0.847** | 0.944 | **0.645** |
+| Topic page (subject + boost for the topic's own notes) | 0.417 | 0.736 | 0.819 | **0.958** | 0.597 |
+v1 shipped retriever on the same questions (180-word windows, whole corpus): Hit@1 0.403, Hit@4 0.792, Hit@10 0.931, MRR 0.588.
+By type, subject page (Hit@1 / Hit@4): fact 0.708 / 0.917, definition 0.250 / 0.833, reasoning 0.500 / 0.792.
+Evidence intact in topic chunks: 72 / 72. Finding: knowing the subject helps (+0.055 Hit@1, +0.055 Hit@4 over no context); the extra
+topic boost did not improve Hit@1 on this corpus (it raises Hit@10) because several gold passages for a topic's question were
+ranked below other passages of the same topic. Definition questions remain the weakest.
 
-Bootstrap 95 % CI of the shipped retriever (2,000 resamples): Hit@1 0.292-0.514, Hit@4 0.694-0.875, MRR@10 0.505-0.673. With 72 questions, differences of a few points between retrievers are within noise; the clear signals are BM25 > TF-IDF at Hit@1 and the hybrid being best.
-Dense model: 52.3 s to embed 672 chunks on CPU, 4.4 ms per query (reference only, not shipped).
+### 4.4 Tutor (offline engine)
+| Measure | Result |
+|---|---|
+| In-scope questions answered (not refused) | 72 / 72 |
+| Answer contains the answer key - asked on the topic page | 0.708 |
+| Answer contains the answer key - asked on the subject page | 0.736 |
+| Off-topic questions refused - subject page | **7 / 12** (v1: 3 / 12) |
+| Off-topic questions refused - topic page | 6 / 12 |
+Thresholds: 0.10 cosine (0.05 for the current topic's own notes, 0.15 when widened to other subjects), chosen with a sweep on these same questions (`threshold_sweep_subject_page`: top-1 cosine within the subject, before widening): 0.06 -> 4/12 off-topic refused, 100.0 % in-scope answerable; 0.08 -> 8/12 off-topic refused, 98.6 % in-scope answerable; 0.10 -> 10/12 off-topic refused, 98.6 % in-scope answerable; 0.12 -> 12/12 off-topic refused, 91.7 % in-scope answerable; 0.15 -> 12/12 off-topic refused, 73.6 % in-scope answerable. The end-to-end count (7/12) is lower than the sweep's 10/12 at 0.10 because questions with no match in their subject are then searched in other subjects, where some find a coincidental match >= 0.15. Remaining failures are lexical coincidences: "capital of Australia" matched "capital in period t" (ML notes,
+0.198), "French Revolution begin" and "football World Cup" matched at 0.10-0.11. A lexical retriever cannot separate these; dense
+embeddings or an LLM relevance check are future work. Every answer lists source file and page; "widened" answers are labelled
+"from your other notes".
 
-By question type for the shipped retriever (Hit@1 / Hit@4): fact 0.542 / 0.833; definition 0.292 / 0.833; reasoning 0.375 / 0.708. BM25: fact 0.667 / 0.958, definition 0.292 / 0.750, reasoning 0.542 / 0.792. BM25+dense: fact 0.625 / 0.958, definition 0.542 / 0.875, reasoning 0.500 / 0.833.
+### 4.5 Lessons and learning resources (36 topics x 6 levels = 216 lessons)
+| Measure | Result |
+|---|---|
+| Lessons with at least one section | 216 / 216 |
+| Lesson sentences found verbatim in the student's notes of that subject (grounding fidelity) | **3,589 / 3,619 = 99.2 %** |
+| ... of which from the topic's own notes | 3,455 (95.5 %); the rest from other notes of the same subject (allowed by design) |
+| Mean sections per level | standard 7.28, simple 3.0, beginner 5.0, detailed 7.72, exam 5.44, examples 4.28 |
+| Lesson build time (cold / cached, through the API) | median 22.5 / 10.0 ms, p95 28.9 / 12.9 ms |
+| Resources per topic (mean) | summary 6 key points, key concepts 8, flashcards 11.97, MCQ 6, short answer 0.81 (7 topics none), revision notes 1 |
+| MCQ structural validity | 216 / 216 (4 distinct options, valid answer index) |
+The 30 non-verbatim sentences are shortened key points ("…" truncation) and simplified sentences of the "simple" level.
+Short-answer generation is weak offline (needs subtopic names in the notes). Pedagogical quality was not rated by students.
 
-### 4.2 Chunk size (shipped TF-IDF; larger chunks mean fewer chunks and more words per hit, so compare with care)
-| size/overlap | chunks | Hit@1 | Hit@4 | Hit@10 | MRR@10 | evidence intact |
-|---|---|---|---|---|---|---|
-| 60/15 | 2,233 | 0.306 | 0.611 | 0.694 | 0.446 | 70/72 |
-| 100/20 | 1,257 | 0.417 | 0.708 | 0.903 | 0.568 | 72/72 |
-| **180/30 (shipped)** | 672 | 0.403 | 0.792 | 0.931 | 0.588 | 72/72 |
-| 300/50 | 404 | 0.556 | 0.847 | 0.986 | 0.688 | 72/72 |
-| 450/75 | 269 | 0.486 | 0.944 | 1.000 | 0.677 | 72/72 |
+### 4.6 Planner and revision (400 random learning states over 36 topics; budgets 0-240 min, max tasks 3/5/8)
+| Invariant | Result |
+|---|---|
+| Planned minutes within the day's budget (+10 min tolerance) | 400 / 400 |
+| Number of tasks <= max tasks | 400 / 400 |
+| At most 2 tasks per subject | 400 / 400 |
+| Days with 0 minutes produce no tasks | 52 / 52 |
+| A confused topic is ranked first (no exam set) | 171 / 171 |
+| With an exam in 1-10 days, the first task belongs to that subject | 164 / 164 |
+| Plan generation time | median 10.9 ms, p95 13.8 ms |
+These are rule checks of the planner, not evidence that the plans improve learning (no user study).
 
-### 4.3 Context compression (shipped retrieval + shipped extractive answer step), k = chunks retrieved
-| k | words in retrieved context | words in answer | words removed | answer key in chunks | answer key in answer | evidence sentence in answer |
-|---|---|---|---|---|---|---|
-| 1 | 180 | 88.0 | 51.1 % | 0.625 | 0.514 | 0.361 |
-| 2 | 360 | 94.4 | 73.8 % | 0.750 | 0.653 | 0.583 |
-| **4 (default)** | 720 | 89.8 | **87.5 %** | **0.861** | **0.667** | 0.569 |
-| 6 | 1,080 | 87.3 | 91.9 % | 0.944 | 0.764 | 0.639 |
-| 8 | 1,438 | 84.2 | 94.1 % | 0.972 | 0.792 | 0.681 |
-
-At k=4: answers contain only words from the retrieved chunks (answer_words_in_context = 1.0; 100 % of answers fully grounded). Given the retrieval hit (57 of 72 questions), the answer contains the key 0.825 and the evidence sentence 0.719 of the time.
-By type at k=4 (key in chunks -> key in answer): fact 0.917 -> 0.792; definition 0.917 -> 0.500; reasoning 0.750 -> 0.708. Compression cost at k=4: -19.4 points of answer-key recall for 87.5 % fewer words.
-Base paper for contrast (different data and an LLM compressor): token consumption reduced 38-58 % at a 1-2 point EM drop.
-
-### 4.4 Abstention (relevance threshold) - the shipped engine has none
-* Shipped behaviour: refuses only if no query term overlaps any chunk. 9 of 12 off-topic questions received an answer, 3 refused (25 % correct abstention).
-* Top-1 cosine score: in-scope mean 0.320, median 0.317, min 0.102, 10th percentile 0.212; off-topic mean 0.107, median 0.092, max 0.357.
-* Threshold sweep (in-scope answered / off-topic refused): 0.10 -> 1.000 / 0.583; 0.12 -> 0.986 / 0.750; 0.15 -> 0.958 / 0.833; 0.20 -> 0.903 / 0.833; 0.25 -> 0.681 / 0.833; 0.30 -> 0.514 / 0.917. A threshold near 0.12-0.15 would refuse 75-83 % of off-topic questions at a 1-4 % cost in answered in-scope questions (suggested, not implemented).
-
-### 4.5 Document analysis
-* Heading detection on the corpus: 36/36 "Unit n:" headings and 6/6 "Subject:" lines found; every file yields the maximum 12 topics (7 hints + 5 TF-IDF keywords, e.g. "data", "node", "search", "unit").
-* Heading formats on a synthetic five-unit syllabus: "Unit 1: Title" 5/5, "Unit 1 - Title" 5/5, "Chapter 1: Title" 5/5; "UNIT-I Title" 0/5, "Unit I: Title" 0/5, "Module 1: Title" 0/5, "1. Title" 0/5.
-* Parsing (tests): TXT, DOCX paragraphs and text-layer PDF extracted; DOCX table text lost; PDF without a text layer gives empty text (upload returns a warning, 0 chunks); corrupt PDF returns "[Could not extract text ...]" without raising.
-
-### 4.6 Quiz generation (30 seeds x 6 files x 5 requested = 900 questions)
-* Yield 900/900 (1.0); every question structurally valid (4 distinct options, answer index consistent) = 1.000.
-* Another option also appears inside the question stem (ambiguity risk): 85/900 = 9.4 %. The answer term itself is still visible in the stem (the first occurrence is blanked, later ones are not): 164/900 = 18.2 %.
-* Manual review of 30 questions (seed 0, first 5 per file, `experiments/quiz_audit.json`): 17 acceptable (56.7 %), 5 ambiguous, 8 poor (leaked answer, formula/code fragment or sentence needing context). Single reviewer, subjective.
-* Generation time (in process): median 15.7 ms, p95 19.9 ms. The 619-word sample notes always give 5 questions (30 seeds).
-
-### 4.7 Latency and scaling
-In-process (retriever only, 72 queries, median / p95 ms) by index size: 672 chunks 2.5 / 3.9 (retrieve), 5.8 / 8.1 (retrieve + extractive answer), index build 263 ms; 1,344 chunks 4.7 / 6.8 and 8.1 / 12.5, build 379 ms; 2,688 chunks 9.8 / 12.2 and 13.1 / 16.2, build 528 ms; 5,376 chunks (about 963k words) 19.4 / 24.4 and 23.0 / 30.2, build 974 ms. Retrieval time grows about linearly with the number of chunks.
-
-HTTP API on 127.0.0.1, one user, 672 chunks indexed, 30 calls each (median / p95 ms, second run; first run in brackets): health 2.0 / 2.8; login 127.6 / 137.0 (password hashing); dashboard 4.2 / 5.8 [3.8 / 46.0]; documents list 5.8 / 6.9; roadmap 7.0 / 10.0; ask 29.5 / 35.3 [31.9 / 501]; ask history 4.1 / 10.6; quiz generate 23.1 / 28.2; quiz submit 24.5 / 2,172 [24.2 / 1,012] (1-2 slow SQLite commits per 30 calls, cause not isolated).
-Upload of one 88-110 KB file, which re-indexes all of the user's chunks: 119-2,501 ms across two runs (first file 120 / 2,501 ms; with 672 chunks indexed 811 / 1,072 ms); delete with re-index 248-683 ms. The spread comes from machine load.
+### 4.7 Performance (in-process TestClient, populated account: 6 subjects, 36 topics, 753 chunks; 30 calls each, median / p95 ms)
+dashboard 5.2 / 6.2; planner 3.6 / 4.7; subject detail 5.8 / 7.6; topic detail 3.7 / 4.5; lesson (cached) 15.2 / 28.4; flashcards (cached) 17.7 / 26.2; tutor ask (topic page) 22.6 / 31.8; revision 3.6 / 6.1; progress 7.9 / 9.8; materials list 3.6 / 4.3.
+Upload + background processing of one ~2,700-word text note: median 31.5 ms, p95 45.1 ms (36 files). Text-layer PDF timetable 1,161 ms, OCR of a 1500x520 PNG 2.7 s (RapidOCR, CPU). Timings vary by about 2x between runs on this shared machine; the values above are from the run that produced experiments/results_v2.json.
 
 ### 4.8 Testing
-* `pytest` suite (`tests/`, 6 files, 631 lines): **84 tests, 84 passed, 0 failed, 15.2 s** (test_api 45 incl. parametrised, test_text_extraction 15, test_security 11, test_rag_engine 9, test_quiz_generator 4). Uses a temporary database and upload folder.
-* `scripts/smoke_test.py` (API end to end against a running server): **24 checks, all passed**.
-* `npm run build`: TypeScript type check + production build succeed. Playwright run (`capture_screens.py --rich --responsive`): console clean - no console errors, page errors or failed requests on desktop, 768 px and 360 px, light and dark; no horizontal overflow.
-* Security checks covered by tests: unauthenticated access to 9 protected routes returns 401; password stored as scrypt/pbkdf2 hash; SQL-injection strings stored literally and login with them fails; path traversal in filename ("../../evil.txt") saved as "evil.txt" inside the user's folder; ".exe" and double-extension files rejected; session cookie HttpOnly + SameSite=Lax (not Secure); tampered cookie rejected; CORS answers only the frontend origin; one user cannot list, delete, quiz on or search another user's documents.
-* Characterised limitations (tests assert the current behaviour): (a) two uploads with the same file name share one file path, deleting one removes the file of the other (chunks stay in the database); (b) DOCX tables are not read; (c) "UNIT-I" style headings not recognised; (d) session cookie not Secure (local deployment).
-* Not tested: LLM mode (no API key), concurrent users, multi-process deployment (quiz state `_active_quizzes` and index cache are process-local), scanned PDFs with OCR, real student syllabi, accessibility audit, a user study.
+* `pytest` (`tests/`, 11 files, 1,240 lines): **109 tests, 109 passed, 0 failed** (`experiments/pytest_report.xml`). Files:
+  test_auth_security 30, test_text_extraction 15 (v1 utils), test_academic 11, test_learning 11, test_planning 11, test_parsers 10,
+  test_rag_engine 9 (v1), test_materials 7, test_quiz_generator 4 (v1), test_isolation 1 (21 cross-user requests in one test).
+* Covered: registration/login/password policy (>= 8 chars, letter + digit), login throttle (8 failures -> 429), hashed passwords,
+  11 protected routes -> 401, cookie HttpOnly + SameSite=Lax, tampered cookie rejected, CORS, security headers, upload validation
+  (exe, double extension, .doc, fake PDF by signature, binary-as-txt, empty, > 20 MB, missing context), path traversal, same file name
+  twice, semester CRUD/current/archive, exams, timetable parse + review + import + manual edits, subject CRUD, syllabus parse/paste/
+  append/replace, unit/topic CRUD, reorder, move, subtopics, materials at topic/unit/subject level, DOCX/PDF/scan handling,
+  rename/move/replace/reprocess/delete, scoped retrieval and widening, lessons per level, honest empty lessons, caching and cache
+  invalidation, MCQ answers hidden, practice -> needs_revision, status changes, revision ladder, custom intervals, sessions capped by
+  wall-clock, tutor context threads and offline refusal, activity log, planner budget/priority/exam urgency/skip/reschedule/manual
+  tasks, dashboard and progress numbers, migration of a v1 database, **every id-addressed route returns 404 to another user**.
+* `scripts/smoke_test.py` (live server, end to end): 31 API calls, all passed. `npm run build` passes. Browser walk-through
+  (`scripts/capture_screens.py`): 30 screens, 0 console errors, 0 failed requests, no horizontal overflow at 390 px and 820 px.
+* Not tested: LLM mode, real college timetables/syllabi, handwritten notes, concurrent users, multi-process deployment (index cache and
+  login throttle are per process), accessibility audit, a user study with students.
 
 ### 4.9 Findings the report must state plainly
-1. The shipped retriever is lexical TF-IDF. BM25 beats it at Hit@1 (0.500 vs 0.403) and BM25 + dense is best (Hit@4 0.889), so the "semantic" retrieval of objective 2 is not achieved by the shipped code; the base paper's dense + BM25 + rerank pipeline is better supported than the product's.
-2. No question-type classifier, adaptive retrieval or LLM compression from SAC-RAG is implemented. The only compression is extractive sentence selection: 87.5 % fewer words, answer-key recall falls from 0.861 to 0.667 (base paper: 38-58 % fewer tokens for 1-2 points of EM, with an LLM and different data).
-3. Definition questions are the weak case for extractive answers (key present in the chunks 0.917 but in the answer only 0.500): the answer picks sentences that overlap the question's words, not the defining sentence.
-4. No relevance threshold: 75 % of off-topic questions still get an (irrelevant) extracted answer. This undermines "answers strictly from the uploaded material".
-5. Quiz questions are cloze questions on TF-IDF terms; only 17/30 reviewed questions were acceptable; roadmap topics are single keywords, some generic.
-6. The roadmap/dashboard adapt to quiz accuracy only; there is no knowledge-tracing model, schedule or coverage tracking.
-7. Datasets differ from the base paper (it uses HotpotQA, 2WikiMultiHopQA, MuSiQue with 1,000 questions each, gpt-5-mini, Recall@10, EM, F1); results here are on a 72-question notes corpus with no LLM, so numbers are not comparable, only the trade-off pattern is.
+1. The redesign closes objectives 1, 5 and 6 and improves 3; objective 2 (semantic embeddings) is still not met; objective 4 only partly.
+2. Parser accuracy is near perfect on the team's own fixtures; real-world files were not measured, so these numbers are an upper bound.
+3. Context (subject) improves retrieval; the topic boost does not improve Hit@1. Definition questions remain hard for TF-IDF.
+4. Abstention improved from 3/12 to 7/12 but is still weak; thresholds tuned on the test questions.
+5. Offline lessons are faithful (99.2 % verbatim) but are rearranged notes, not explanations; quality depends on the notes. LLM lessons
+   were not measured.
+6. Planner and revision are rule-based and transparent; no knowledge-tracing model and no evidence of learning gains.
+7. Datasets and conditions differ from the base paper (HotpotQA/2Wiki/MuSiQue, gpt-5-mini, EM/F1); numbers are not comparable.
 
 ---
 
-## 5. Base paper reference numbers (verified from the PDF text)
-* SAC-RAG: LLM question classifier (Fact / Definition / Reasoning; 92.0 % accuracy on 300 manually labelled questions), type-specific retrieval (Fact: BM25 + dense with BGE cross-encoder rerank, top 10; Definition: dense only, top 8; Reasoning: LLM sub-question decomposition + parallel retrieval + rerank), unified LLM context compression, generation.
-* Evaluation: HotpotQA, 2WikiMultiHopQA, MuSiQue; 1,000 questions each; four settings (Naive, Compress, Adaptive, SAC-RAG); metrics EM, F1, Recall@10, tokens; gpt-5-mini, temperature 0; Milvus (1,536-d), MongoDB, rank_bm25, bge-reranker-base.
-* Headline: adaptive retrieval raises HotpotQA EM 0.560 -> 0.611 and Recall@10 0.787 -> 0.880; compression cuts tokens 38-58 % for 1-2 points of EM; reasoning EM 0.455 -> 0.577 after compression on HotpotQA; SAC-RAG average tokens 1,087-1,918 vs 2,407-3,111 for Adaptive RAG; latency about 27.8 s vs 9.6 s per instance (Naive) on HotpotQA because of extra LLM calls. F1 74.0 (HotpotQA), 66.4 (2Wiki), 40.3 (MuSiQue).
+## 5. Version 1 baseline results (kept; `experiments/results.json`, Oct 2026)
+Retrieval on the 672-chunk corpus (Hit@1 / Hit@4 / Hit@10 / MRR@10): TF-IDF shipped 0.403 / 0.792 / 0.931 / 0.588; BM25 0.500 / 0.833 /
+0.944 / 0.659; BM25 + dense BGE-small 0.556 / 0.889 / 0.958 / 0.709 (best; dense not shipped). Chunk size sweep: 300/50 gave Hit@1 0.556.
+Extractive compression at k = 4: 87.5 % fewer words, answer-key recall 0.861 (in chunks) -> 0.667 (in answer); 100 % of answer words from
+the chunks. Abstention v1: 3/12 off-topic refused. v1 heading formats: "UNIT-I", "Unit I:", "Module 1:", "1. Title" 0/5 each. v1 quiz:
+900/900 structurally valid; manual review 17/30 acceptable. v1 tests: 84 passed. (Full detail: the v1 sections of the previous
+REPORT_FACTS, reproduced by `scripts/run_experiments.py`.)
+
+## 6. Base paper reference numbers (verified from the PDF)
+SAC-RAG: LLM question classifier (Fact / Definition / Reasoning, 92.0 % on 300 labelled questions); type-specific retrieval (Fact: BM25 +
+dense + BGE rerank, top 10; Definition: dense, top 8; Reasoning: LLM decomposition + parallel retrieval + rerank); unified LLM compression.
+HotpotQA / 2WikiMultiHopQA / MuSiQue, 1,000 questions each, gpt-5-mini. Adaptive retrieval raises HotpotQA EM 0.560 -> 0.611 and
+Recall@10 0.787 -> 0.880; compression cuts tokens 38-58 % for 1-2 EM points; F1 74.0 / 66.4 / 40.3; latency ~27.8 s vs 9.6 s per question.
+Relation to ALIP v2: ALIP borrows the idea of adapting retrieval to the question's context - but adapts by academic scope (topic /
+unit / subject) instead of question type, and compresses extractively instead of with an LLM.
 
 ---
 
-## 6. Screenshot inventory (`docs/screenshots/`, 1440x900 unless noted, real app, scratch database)
-Captured by `python scripts/capture_screens.py --rich --responsive` against a scratch backend (`scripts/serve_scratch.py`); user `student_1792896764`; five documents uploaded (the bundled sample notes + four corpus files: Data Structures, Operating Systems, Database Systems, Algorithms), four questions asked, eight quizzes taken (40 quiz questions). Quiz answers were scripted to simulate a student with different mastery per subject (the script picks the option that restores the sentence from the notes for k of 5 questions): accuracy Data Structures 85 % (20 questions), Algorithms 80 % (5), Operating Systems 60 % (5), Database Systems 30 % (10). Roadmap on the final run: 30 topics, 9 High, 2 Medium, 19 Low.
+## 7. Screenshot inventory (`docs/screenshots/`, 1440x900 unless noted)
+Captured by `python scripts/capture_screens.py --db <scratch>` against a scratch backend (`scripts/serve_scratch.py`) and the Vite dev
+server. Account "Demo Student": semester "III B.Tech I Semester"; timetable imported from a generated DOCX (30 slots, 7 subjects incl.
+2 labs, legend with codes and faculty); 4 subjects with syllabi parsed by the app (Data Structures, Operating Systems, Database
+Management Systems, Computer Networks; 9 units, 34 topics incl. subtopics) and the matching corpus article uploaded as each topic's notes
+(25 documents, 490 chunks); 4 exams; status changes, 2 practice quizzes, 3 tutor questions and a saved explanation through the API.
+**Simulated history (disclosed):** 14 days of past study sessions (13 sessions, 25-70 min) and their activity events were inserted
+directly into the scratch database so the progress chart has data; everything else was created through the application.
 
 | File | Screen |
 |---|---|
-| 01_landing-light.png / 02_landing-dark.png | Landing page (hero, how it works, example answer, stats) light and dark |
-| 03_login.png, 04_register.png | Login and registration (register form filled) |
-| 05_upload-ready.png | Upload page with the sample notes selected and subject "Data Structures" |
-| 06_upload-done.png | "Document processed": 12 topics detected, 4 chunks indexed, topic chips; toast |
-| 07_dashboard.png | Dashboard: 5 documents, 4 questions, 40 quiz questions; subject accuracy bars (green/amber/red); recent documents |
-| 08_documents.png | Knowledge repository: documents, subjects, detected topics, chunk counts (101/104/112/114/4), quiz and delete buttons |
-| 09_ask.png | Ask your notes: "What is a deadlock?" answered from 02_Operating_Systems.txt passage 8 (match 0.46), "Offline mode: key sentences from your notes" badge, recent questions panel, expandable sources |
-| 10_quiz-picker.png | Quiz: choose a document |
-| 11_quiz-taking.png | Quiz in progress: fill-in-the-blank questions with four options |
-| 12_quiz-result.png | Result: 80 % (4 of 5), per-question review with the correct term and topic |
-| 13_roadmap.png | Roadmap: High 9 / Medium 2 / Low 19, filter tabs, sortable table with topic, subject, accuracy bar, attempts |
-| 14_dashboard-dark.png | Dashboard in dark mode |
-| 15_mobile-dashboard.png (360x780), 16_mobile-ask.png (360x780), 17_tablet-roadmap.png (768x1024), 18_mobile-roadmap-dark.png (360x780) | Responsive layouts |
+| 01_landing | Landing page: workflow, how it works |
+| 02_login, 03_register | Sign in; registration with display name and password rule |
+| 04_dashboard_first_run | Dashboard for a new account: set up your semester |
+| 05_setup_semester | Setup wizard step 1 (semester details) |
+| 06_timetable_review | Timetable review after uploading the DOCX: 7 subjects with codes and faculty, 30 slots, breaks and labs (full page) |
+| 07_dashboard | "What should I study today": plan with reasons, upcoming exams, today's classes, revision count, study minutes |
+| 08_semester_timetable, 09_semester_exams | My Semester: weekly grid; exams tab |
+| 10_subjects | Subject cards: progress by state, units, materials, next exam |
+| 11_subject_workspace, 12_subject_materials | DBMS workspace: units and topics with states; materials tab |
+| 13_unit_workspace | Unit 1 of DBMS: topics, unit materials, unit tutor |
+| 14_topic_learning | Topic page (Database normalization): objectives, signals, lesson sections with origin labels, tutor |
+| 15_topic_exam_level | Same topic, exam-oriented level |
+| 16_topic_tutor_answer | Tutor answering "difference between 2NF and 3NF" from the notes with source file and page |
+| 17_practice_flashcards, 18_practice_quiz | Practice tab: flashcards; MCQ quiz |
+| 19_planner | Study planner: week strip, plan, how the plan is built |
+| 20_revision, 21_revision_session | Revision: due list with reasons; revision session with again/hard/good/easy |
+| 22_progress, 23_progress_subject_detail | My Progress: coverage, 30-day study chart, totals; subject -> unit -> topic table and history (full page) |
+| 24_settings | Settings: profile, study minutes per weekday, revision intervals, AI status |
+| 25_tutor | Ask Tutor page with subject context |
+| 26_syllabus_review | Syllabus import review editor (Computer Networks fixture, 5 units with hours) |
+| 27_dashboard_dark | Dashboard, dark theme |
+| 28_mobile_dashboard (390x844), 29_mobile_topic (390x844), 30_tablet_subject (820x1180) | Responsive layouts |
 
-Observation visible on screen 13: roadmap topics are single TF-IDF keywords; several are generic (e.g. "using", "used", "normal", "elements").
+## 8. Diagrams (`docs/diagrams/`) and figures (`docs/figures/`) - regenerated for v2
+Diagrams: 01_system_architecture, 02_high_level_workflow, 03_dfd_level0, 04_dfd_level1, 05_dfd_level2_ingestion,
+06_dfd_level2_learning, 07_uml_class_diagram, 08_sequence_material_upload, 09_sequence_topic_learning, 10_use_case_diagram,
+11_er_diagram, 12_flowchart_tutor_answer, 13_flowchart_daily_plan, 14_flowchart_spaced_revision, 15_state_topic_progress.
+Figures: fig_v2_syllabus, fig_v2_timetable, fig_v2_scoped_retrieval, fig_v2_by_type, fig_v2_abstention, fig_v2_grounding,
+fig_v2_lesson_sections, fig_v2_planner_checks, fig_v2_latency, fig_v1_v2_objectives (plus the v1 figures kept: fig_retrieval_methods,
+fig_hit_at_k, fig_compression, fig_chunk_size, fig_heading_formats, fig_scaling).
 
----
-
-## 7. Diagrams (`docs/diagrams/`, PNG 150 dpi, drawn with matplotlib from the code) and figures (`docs/figures/`)
-Diagrams: 01 system architecture; 02 high-level workflow; 03 DFD level 0; 04 DFD level 1; 05 DFD level 2 (process 2.0 document analysis); 06 DFD level 2 (process 3.0 RAG answering); 07 UML class diagram; 08 sequence (upload); 09 sequence (ask); 10 use-case diagram; 11 ER diagram; 12 flowchart of the core algorithm (answering a question); 13 flowcharts of quiz generation and roadmap priority.
-Result figures: fig_retrieval_methods, fig_hit_at_k, fig_by_type, fig_chunk_size, fig_compression, fig_abstention, fig_scaling, fig_api_latency, fig_heading_formats, fig_quiz_quality.
-
-## 8. Reproduce
+## 9. Reproduce
 ```
-python scripts/fetch_corpus.py                       # corpus (Wikipedia, pinned revisions)
-python scripts/eval_questions.py                     # verifies the 72 evidence strings
-venv\Scripts\python scripts\run_experiments.py       # experiments/results.json (21 s)
-<fastembed venv>\python scripts\dense_baseline.py    # optional dense reference
-venv\Scripts\python scripts\serve_scratch.py --data <dir> --port 8301   # scratch backend
-venv\Scripts\python scripts\measure_api.py           # experiments/api_latency.json
-venv\Scripts\python -m pytest -q                     # 84 tests
-python scripts/capture_screens.py --rich --responsive
+python scripts/fetch_corpus.py ; python scripts/eval_questions.py
+venv\Scripts\python scripts\run_experiments.py         # v1 baseline -> experiments/results.json
+venv\Scripts\python scripts\run_experiments_v2.py      # v2 -> experiments/results_v2.json (~35 s)
+venv\Scripts\python -m pytest -q --junitxml=experiments/pytest_report.xml
+venv\Scripts\python scripts\serve_scratch.py --data <dir> --port 8301 ; (cd frontend; npm run dev)
+python scripts/capture_screens.py --db <dir>\scratch.db
 python scripts/make_figures.py ; python scripts/make_diagrams.py
 ```

@@ -1,7 +1,9 @@
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import {
-  ClipboardCheck,
-  FileText,
+  BarChart3,
+  BookOpen,
+  CalendarDays,
+  CalendarRange,
   LayoutDashboard,
   LogOut,
   Menu as MenuIcon,
@@ -9,16 +11,15 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Route,
+  RotateCcw,
+  Settings,
   Sun,
-  UploadCloud,
 } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from "react-router";
 
 import { Logo } from "@/components/brand/Logo";
 import { PageTransition } from "@/components/motion/PageTransition";
-import { AuroraBackground } from "@/components/reactbits/AuroraBackground";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { Breadcrumbs } from "@/components/ui/Navigation";
@@ -29,13 +30,21 @@ import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 export const NAV = [
-  { to: "/app", label: "Dashboard", short: "Home", icon: LayoutDashboard, end: true },
-  { to: "/app/upload", label: "Upload material", short: "Upload", icon: UploadCloud },
-  { to: "/app/documents", label: "Documents", short: "Library", icon: FileText },
-  { to: "/app/ask", label: "Ask your notes", short: "Ask", icon: MessageSquareText },
-  { to: "/app/quiz", label: "Quiz", short: "Quiz", icon: ClipboardCheck },
-  { to: "/app/roadmap", label: "Study roadmap", short: "Roadmap", icon: Route },
+  { to: "/app", label: "Dashboard", short: "Today", icon: LayoutDashboard, end: true, match: ["/app"] },
+  { to: "/app/semester", label: "My Semester", short: "Semester", icon: CalendarDays, match: ["/app/semester", "/app/setup"] },
+  { to: "/app/subjects", label: "My Subjects", short: "Subjects", icon: BookOpen, match: ["/app/subjects", "/app/units", "/app/topics"] },
+  { to: "/app/planner", label: "Study Planner", short: "Planner", icon: CalendarRange, match: ["/app/planner"] },
+  { to: "/app/revision", label: "Revision", short: "Revise", icon: RotateCcw, match: ["/app/revision"] },
+  { to: "/app/progress", label: "My Progress", short: "Progress", icon: BarChart3, match: ["/app/progress"] },
+  { to: "/app/tutor", label: "Ask Tutor", short: "Tutor", icon: MessageSquareText, match: ["/app/tutor"] },
+  { to: "/app/settings", label: "Settings", short: "Settings", icon: Settings, match: ["/app/settings"] },
 ];
+
+function sectionFor(pathname: string) {
+  const parts = pathname.split("/").filter(Boolean);
+  const base = `/${parts.slice(0, 2).join("/")}`;
+  return NAV.find((n) => n.match.includes(base)) ?? NAV[0];
+}
 
 /* ---- breadcrumb label for detail pages (e.g. the policy's name) ---- */
 const CrumbContext = createContext<(label: string | null) => void>(() => undefined);
@@ -55,23 +64,18 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   return (
     <aside
       className={cn(
-        "sticky top-0 z-30 hidden h-dvh shrink-0 flex-col p-3 transition-[width] duration-300 lg:flex",
-        collapsed ? "w-[84px]" : "w-64",
+        "sticky top-0 z-30 hidden h-dvh shrink-0 flex-col transition-[width] duration-200 lg:flex",
+        collapsed ? "w-[68px]" : "w-60",
       )}
     >
-      <div className="glass flex h-full flex-col rounded-3xl px-3 py-4">
-        <div className={cn("mb-6 flex items-center", collapsed ? "justify-center" : "justify-between px-1.5")}>
-          <Link to="/app" aria-label="Adaptive Learning dashboard">
+      <div className="flex h-full flex-col border-r border-border bg-surface px-2.5 py-4">
+        <div className={cn("mb-6 flex items-center", collapsed ? "justify-center" : "justify-between px-2")}>
+          <Link to="/app" aria-label="ALIP dashboard">
             <Logo compact={collapsed} />
           </Link>
         </div>
         <NavLinks collapsed={collapsed} />
         <div className="mt-auto space-y-3">
-          {!collapsed && (
-            <div className="relative overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-grad-soft p-3 text-xs text-muted-foreground">
-              Answers come only from the notes you upload, with the source file shown.
-            </div>
-          )}
           <Button
             variant="ghost"
             size="sm"
@@ -90,37 +94,28 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
 }
 
 function NavLinks({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+  const location = useLocation();
+  const active = sectionFor(location.pathname);
   return (
-    <nav className="flex flex-col gap-1" aria-label="Main">
-      {NAV.map(({ to, label, icon: Icon, end }) => {
+    <nav className="flex flex-col gap-0.5" aria-label="Main">
+      {NAV.map(({ to, label, icon: Icon }) => {
+        const isActive = active.to === to;
         const link = (
           <NavLink
             key={to}
             to={to}
-            end={end}
+            end
             onClick={onNavigate}
             aria-label={collapsed ? label : undefined}
-            className={({ isActive }) =>
-              cn(
-                "group relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-                collapsed && "justify-center px-0",
-                isActive ? "text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && (
-                  <motion.span
-                    layoutId={onNavigate ? "nav-active-drawer" : "nav-active"}
-                    className="absolute inset-0 rounded-xl border border-[color-mix(in_srgb,var(--violet)_35%,transparent)] bg-grad-soft shadow-[0_0_20px_-6px_rgba(124,92,255,0.6)]"
-                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                  />
-                )}
-                <Icon className={cn("relative size-[18px] shrink-0", isActive && "text-violet-ink")} />
-                {!collapsed && <span className="relative truncate">{label}</span>}
-              </>
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "group relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-colors",
+              collapsed && "justify-center px-0",
+              isActive ? "bg-primary-soft text-violet-ink" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
+          >
+            <Icon className="relative size-[18px] shrink-0" />
+            {!collapsed && <span className="relative truncate">{label}</span>}
           </NavLink>
         );
         return collapsed ? (
@@ -170,17 +165,18 @@ function UserMenu() {
     <Menu
       trigger={
         <button type="button" className="flex h-10 items-center gap-2 rounded-xl px-1.5 transition-colors hover:bg-muted" aria-label="Account menu">
-          <Avatar name={user.username} />
-          <span className="hidden max-w-[140px] truncate text-sm font-medium md:inline">{user.username}</span>
+          <Avatar name={user.display_name || user.username} />
+          <span className="hidden max-w-[140px] truncate text-sm font-medium md:inline">{user.display_name || user.username}</span>
         </button>
       }
       header={
         <>
-          <div className="truncate text-sm font-medium">{user.username}</div>
-          <div className="truncate text-xs text-muted-foreground">{user.interests || "Signed in"}</div>
+          <div className="truncate text-sm font-medium">{user.display_name || user.username}</div>
+          <div className="truncate text-xs text-muted-foreground">@{user.username}</div>
         </>
       }
       items={[
+        { label: "Settings", icon: <Settings />, onSelect: () => navigate("/app/settings") },
         {
           label: "Sign out",
           icon: <LogOut />,
@@ -196,22 +192,21 @@ function UserMenu() {
 export function Topbar({ onOpenMenu, crumb }: { onOpenMenu: () => void; crumb: string | null }) {
   const location = useLocation();
   const items = useMemo(() => {
-    const parts = location.pathname.split("/").filter(Boolean); // ["app", "policies", "4"]
-    const section = NAV.find((n) => n.to === `/${parts.slice(0, 2).join("/")}`) ?? NAV[0];
-    const list: { label: string; to?: string }[] = [{ label: "Adaptive Learning", to: "/app" }];
-    if (section.to !== "/app") list.push({ label: section.label, to: section.to });
-    else list.push({ label: "Dashboard", to: "/app" });
-    if (parts.length > 2) list.push({ label: crumb ?? "Details" });
+    const parts = location.pathname.split("/").filter(Boolean);
+    const section = sectionFor(location.pathname);
+    const list: { label: string; to?: string }[] = [{ label: section.label, to: section.to }];
+    if (crumb) list.push({ label: crumb });
+    else if (parts.length > 2) list.push({ label: "Details" });
     return list;
   }, [location.pathname, crumb]);
 
   return (
-    <header className="sticky top-0 z-20 px-3 pt-3 lg:pl-0">
-      <div className="glass flex h-14 items-center gap-2 rounded-2xl px-2 sm:px-3">
+    <header className="sticky top-0 z-20 border-b border-border bg-[color-mix(in_srgb,var(--background)_92%,transparent)] backdrop-blur-sm">
+      <div className="flex h-14 items-center gap-2 px-3 sm:px-6 lg:px-8">
         <IconButton label="Open menu" className="lg:hidden" onClick={onOpenMenu}>
           <MenuIcon />
         </IconButton>
-        <Link to="/app" className="shrink-0 lg:hidden" aria-label="Adaptive Learning dashboard">
+        <Link to="/app" className="shrink-0 lg:hidden" aria-label="ALIP dashboard">
           <Logo compact />
         </Link>
         <Breadcrumbs items={items} className="ml-1 hidden sm:block" />
@@ -225,33 +220,30 @@ export function Topbar({ onOpenMenu, crumb }: { onOpenMenu: () => void; crumb: s
 }
 
 function BottomBar() {
-  const items = NAV;
+  const location = useLocation();
+  const active = sectionFor(location.pathname);
+  const items = NAV.slice(0, 5);
   return (
-    <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-      <div className="glass-strong mx-auto flex max-w-md items-center justify-around rounded-2xl px-1 py-1.5">
-        {items.map(({ to, short, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              cn(
-                "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors",
-                isActive ? "text-foreground" : "text-muted-foreground",
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && (
-                  <motion.span layoutId="bottom-active" className="absolute inset-0 rounded-xl bg-grad-soft" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
-                )}
-                <Icon className={cn("relative size-5", isActive && "text-violet-ink")} />
-                <span className="relative truncate">{short}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
+    <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="mx-auto flex max-w-lg items-center justify-around px-1 py-1">
+        {items.map(({ to, short, icon: Icon }) => {
+          const isActive = active.to === to;
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10.5px] font-medium transition-colors",
+                isActive ? "text-violet-ink" : "text-muted-foreground",
+              )}
+            >
+              <Icon className="relative size-5" />
+              <span className="relative truncate">{short}</span>
+            </NavLink>
+          );
+        })}
       </div>
     </nav>
   );
@@ -285,7 +277,6 @@ export function AppShell() {
 
   return (
     <CrumbContext.Provider value={setCrumb}>
-      <AuroraBackground intensity={0.9} />
       <a href="#main" className="sr-only z-[90] rounded-lg bg-popover px-3 py-2 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
@@ -308,7 +299,7 @@ export function AppShell() {
         </Drawer>
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onOpenMenu={() => setMenuOpen(true)} crumb={crumb} />
-          <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-3 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10">
+          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-12">
             <AnimatePresence mode="wait" initial={false}>
               <PageTransition key={routeKey}>
                 <FrozenOutlet />

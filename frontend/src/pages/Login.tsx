@@ -22,7 +22,7 @@ export default function Login() {
     setBusy(true);
     try {
       await login(username.trim(), password);
-      toast.success(`Welcome back, ${username.trim()}!`);
+      toast.success("Welcome back");
       // PublicOnly (App.tsx) moves on to the right screen once the user is set
     } catch (err) {
       setError(errorMessage(err));
@@ -33,11 +33,11 @@ export default function Login() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to pick up your studies where you left off."
+      title="Sign in"
+      subtitle="Pick up today's study plan where you left off."
       footer={
         <>
-          New here?{" "}
+          New to ALIP?{" "}
           <Link to="/register" className="font-medium text-violet-ink hover:underline">
             Create an account
           </Link>
@@ -46,7 +46,7 @@ export default function Login() {
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error && (
-          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/[0.08] px-3 py-2 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
             {error}
           </p>
         )}
@@ -60,8 +60,8 @@ export default function Login() {
             <PasswordInput {...p} name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           )}
         </FormField>
-        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!username.trim() || !password}>
-          <LogIn /> Sign in
+        <Button type="submit" className="w-full" loading={busy} disabled={!username.trim() || !password}>
+          {!busy && <LogIn />} Sign in
         </Button>
       </form>
     </AuthShell>

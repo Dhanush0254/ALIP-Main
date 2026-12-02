@@ -33,7 +33,11 @@ REQUIRED = [
 ]
 DECKS = {"7.Review_1_PPT.pptx": 16, "13.Review_2_PPT.pptx": 20, "16.Final_PPT.pptx": 28}
 TEMPLATE_WORDS = ["[STUDENT NAME", "[ROLL NO", "Fakeddit", "PHEME", "Snopes", "MCNN", "bank transaction", "social media manipulation",
-                  "fraud detection", "Hidden Risk", "Kaliyar", "Chandrakala", "Sindhuja", "SignSpeak", "sign language", "MAG-KD", "ChurnIQ", "AutoSec"]
+                  "fraud detection", "Hidden Risk", "Kaliyar", "Chandrakala", "Sindhuja", "SignSpeak", "sign language", "MAG-KD", "ChurnIQ", "AutoSec",
+                  "Smart Campus", "Placement System", "pickle file", "no SQL database"]
+# v1-era facts that must not be presented as the current system (reported as notes for a human to check, not failures:
+# the v1 baseline may legitimately quote them)
+STALE_V1 = ["14 JSON endpoints", "14 endpoints", "Aurora Glass", "84 tests", "five tables", "Upload page", "roadmap page"]
 PAPER_WORDS = ["skincare", "Dayananda", "Sindhu", "recommender system"]
 CHAPTERS = ["CHAPTER 1:", "CHAPTER 2:", "CHAPTER 3:", "CHAPTER 4:", "CHAPTER 5:", "CHAPTER 6:", "CHAPTER 7:", "CHAPTER 8:", "CHAPTER 9:", "CHAPTER 10:"]
 STUDENTS = [("A Dhanush", "23K91A0501"), ("Ale Vijayalaxmi", "23K91A0508"), ("Burri Mallikarjun", "23K91A0549"), ("Atragada Nagatrimurthulu", "23K91A0517")]
@@ -136,6 +140,9 @@ def main():
                 fail(f"{n}: '{w}' in {m}")
         else:
             ok(f"{n}: clean")
+        stale = sorted({w for m, data in all_text_blobs(p) for w in STALE_V1 if w.lower().encode() in data.lower()})
+        if stale:
+            notes.append(f"{n}: v1-era phrases to check in context: {stale}")
 
     print("3. deck slide counts")
     from pptx import Presentation

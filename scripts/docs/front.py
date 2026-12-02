@@ -42,7 +42,8 @@ def cover(d):
     _banner_par(d)
     d.spacer(2)
     d.p(F.TITLE.upper(), align="center", size=18, bold=True, space_after=6)
-    d.p("A document-grounded study platform: syllabus and notes analysis, source-cited retrieval-augmented answers, auto-generated quizzes and a priority-ranked study roadmap", align="center", size=12, italic=True, space_after=8)
+    d.p("A semester-aware learning platform: timetable and syllabus analysis, topic-wise learning from the student's own notes, a context-aware tutor, "
+        "spaced revision and a personalised daily study plan", align="center", size=12, italic=True, space_after=8)
     d.p("A project report submitted in partial fulfilment of the requirements for the award of the degree of", align="center", size=12, space_after=6)
     d.p("BACHELOR OF TECHNOLOGY", align="center", size=15, bold=True, space_after=2)
     d.p("in", align="center", size=12, space_after=2)
@@ -116,7 +117,7 @@ def acknowledgement(d):
         "for the encouragement given.")
     d.p("Thanks are due to the project coordinators and all faculty and staff members of the department for their help, and to families and friends for their constant support.")
     d.p("The team also acknowledges the authors of the base paper and the supporting papers, the contributors to the English Wikipedia articles used to build the evaluation corpus, and the developers of the "
-        "open-source software used in this project (scikit-learn, NumPy, pypdf, python-docx, Flask, FastAPI, React and Vite).")
+        "open-source software used in this project (scikit-learn, NumPy, PyMuPDF, python-docx, RapidOCR, FastAPI, Flask, React, TypeScript and Vite).")
     d.spacer(14)
     for n, r in F.STUDENTS:
         d.p(n, align="right", space_after=2)
@@ -124,30 +125,39 @@ def acknowledgement(d):
 
 def abstract(d):
     d.h1("ABSTRACT")
-    sh = F.SHIPPED
-    c4 = F.CMP["4"]
-    ab = F.ABS
-    d.p("Students handle scattered PDFs, syllabi, lecture notes and question banks across six to eight subjects every semester, yet learning portals store these files without understanding what is "
-        "inside them, and general chatbots answer from public data rather than the prescribed syllabus. This project presents the Adaptive Learning Intelligence Platform, a web application in "
-        "which a student uploads study material, the system extracts subjects, units and topics into a searchable repository, answers questions from that repository with the source passage shown, "
-        "generates fill-in-the-blank quizzes, and turns quiz accuracy per topic into a priority-ranked roadmap and a dashboard. It follows the retrieve-then-answer idea of the SAC-RAG base paper, "
-        "but retrieval is lexical (TF-IDF cosine similarity), answers are extractive and run offline, and an optional Claude mode exists that was not measured.")
-    d.p(f"The platform was measured on a corpus of {F.CORPUS['words']:,} words from 36 Wikipedia articles arranged as six subjects, with {F.CORPUS['questions']} hand-written questions. The shipped retriever places the "
-        f"answer sentence in the top four chunks for {F.pct(F.hit(sh, 4))} of questions (Hit@1 {F.pct(F.hit(sh, 1))}); BM25 reaches {F.pct(F.hit('bm25', 4))} and a BM25 plus dense hybrid {F.pct(F.hit('hybrid_bm25_dense', 4))}. "
-        f"Extractive sentence selection removes {c4['token_reduction_pct']:.1f}% of the retrieved words but lowers answer-key recall from {c4['key_in_ctx']:.3f} to {c4['key_in_ans']:.3f}, and "
-        f"{ab['off_topic_answered_by_shipped']} of {ab['n_off_topic']} off-topic questions still receive an answer because no relevance threshold exists. A question is answered in about "
-        f"{F.API['ask']['median_ms']:.0f} ms. {F.TESTS['tests']} automated tests and a {F.SMOKE_TOTAL}-check smoke test pass. Learned embeddings, question-type routing, LLM compression, revision scheduling "
-        "and coverage analytics are not implemented, and are the main future steps.")
-    d.p("**Keywords:** adaptive learning, educational document analysis, retrieval-augmented generation (RAG), learning analytics, AI tutoring, personalised roadmaps, academic intelligence.", align="left")
+    syl, tt, sr, tu, le, pc = F.SYL, F.TT, F.SRET, F.TUTOR, F.LESSON, F.PLAN["checks"]
+    d.p("Every semester a B.Tech student juggles a timetable, a syllabus for each of six to eight subjects, scattered notes and a calendar of "
+        "examinations, yet learning portals store these files without understanding them and general chatbots answer from public data rather than the "
+        "prescribed syllabus. This project presents the Adaptive Learning Intelligence Platform (ALIP), a web application organised around the student's "
+        "semester: the timetable and each syllabus are parsed into a reviewable structure of subjects, units, topics and subtopics; notes (PDF, Word, text, "
+        "scans and photos, read with OCR when needed) are attached to the topic they explain; each topic has a learning page with a lesson at six levels built "
+        "from those notes, practice resources and a context-aware tutor that cites file and page and refuses when the notes are silent; topic progress, "
+        "spaced revision and a daily study plan with a stated reason for every task close the loop. A first version, a document-upload chatbot, was built and "
+        "measured first; its gaps motivated this redesign. Retrieval follows the base paper SAC-RAG in adapting to the question's context, but adapts by "
+        "academic scope rather than question type and runs offline with TF-IDF; an optional LLM mode was not measured.")
+    d.p(f"On eight hand-labelled syllabi the parser recovers {syl['unit_titles_correct']} of {syl['units_gold']} units with a topic F1 of "
+        f"{syl['items_micro']['f1']:.3f}, and {tt['correct']} of {tt['gold_entries']} class slots are extracted from six generated timetables, including a PDF "
+        f"and an OCR'd image. Asked from the subject page, {F.CORPUS['questions']} questions over {F.CORPUS['words']:,} words of notes find the evidence in the top "
+        f"four passages {sr['subject']['hit4'] * 100:.1f}% of the time. Lesson sentences come verbatim from the student's notes in "
+        f"{le['grounding_fidelity'] * 100:.1f}% of cases, the tutor refuses {tu['off_topic_refused']} of {tu['off_topic_questions']} off-topic questions "
+        f"(the first version refused {F.ABS['off_topic_refused_by_shipped']}) while answering all in-scope ones, and the planner respected the time budget, "
+        f"task limit and priority rules in all {pc['plans']} randomised scenarios. {F.TESTS['tests']} automated tests pass. Parser numbers come from the "
+        "team's own fixtures, abstention remains incomplete and no study with students was run; learned embeddings and LLM-based explanations are the main "
+        "future steps.")
+    d.p("**Keywords:** adaptive learning, educational document analysis, retrieval-augmented generation (RAG), learning analytics, AI tutoring, spaced "
+        "repetition, personalised study planning, syllabus parsing.", align="left")
 
 
 ABBR = [
-    ("AI", "Artificial Intelligence"), ("API", "Application Programming Interface"), ("BM25", "Best Matching 25 (probabilistic ranking function)"), ("CORS", "Cross-Origin Resource Sharing"),
-    ("CPU", "Central Processing Unit"), ("DFD", "Data Flow Diagram"), ("DOCX", "Office Open XML Word document"), ("EM", "Exact Match"),
-    ("ER", "Entity-Relationship"), ("FK / PK", "Foreign Key / Primary Key"), ("HTTP", "Hypertext Transfer Protocol"), ("JSON", "JavaScript Object Notation"),
-    ("LLM", "Large Language Model"), ("LSA", "Latent Semantic Analysis"), ("MRR", "Mean Reciprocal Rank"), ("PDF", "Portable Document Format"), ("RAG", "Retrieval-Augmented Generation"),
-    ("REST", "Representational State Transfer"), ("SAC-RAG", "Semantic Adaptive Compress RAG"), ("SPA", "Single-Page Application"), ("SQL", "Structured Query Language"),
-    ("SVD", "Singular Value Decomposition"), ("TF-IDF", "Term Frequency - Inverse Document Frequency"), ("UI", "User Interface"), ("UML", "Unified Modeling Language"),
+    ("AI", "Artificial Intelligence"), ("ALIP", "Adaptive Learning Intelligence Platform"), ("API", "Application Programming Interface"),
+    ("BKT / DKT", "Bayesian / Deep Knowledge Tracing"), ("BM25", "Best Matching 25 (probabilistic ranking function)"), ("CORS", "Cross-Origin Resource Sharing"),
+    ("CPU", "Central Processing Unit"), ("CRUD", "Create, Read, Update, Delete"), ("DFD", "Data Flow Diagram"), ("DOCX", "Office Open XML Word document"),
+    ("EM", "Exact Match"), ("ER", "Entity-Relationship"), ("FK / PK", "Foreign Key / Primary Key"), ("FR / NR", "Functional / Non-functional Requirement"),
+    ("HTTP(S)", "Hypertext Transfer Protocol (Secure)"), ("JSON", "JavaScript Object Notation"), ("LLM", "Large Language Model"), ("LSA", "Latent Semantic Analysis"),
+    ("MCQ", "Multiple-Choice Question"), ("MRR", "Mean Reciprocal Rank"), ("OCR", "Optical Character Recognition"), ("ONNX", "Open Neural Network Exchange"),
+    ("PDF", "Portable Document Format"), ("RAG", "Retrieval-Augmented Generation"), ("REST", "Representational State Transfer"),
+    ("SAC-RAG", "Semantic Adaptive Context Compression for RAG"), ("SM-2", "SuperMemo algorithm 2 (spaced repetition)"), ("SPA", "Single-Page Application"),
+    ("SQL", "Structured Query Language"), ("TF-IDF", "Term Frequency - Inverse Document Frequency"), ("UI", "User Interface"), ("UML", "Unified Modeling Language"),
 ]
 
 

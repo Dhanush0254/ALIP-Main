@@ -1,4 +1,4 @@
-"""7.Review_1_PPT.pptx: 16 slides, problem identification and research. Built from D:\\abstracts\\Templates\\Review_1_PPT.pptx."""
+"""7.Review_1_PPT.pptx: 16 slides, problem identification and research. Built from E:\\TKR Projects\\abstracts\\Templates\\Review_1_PPT.pptx."""
 
 import os
 import re
@@ -10,7 +10,7 @@ from pptx.enum.shapes import PP_PLACEHOLDER
 from . import facts as F
 from . import pptkit as K
 
-TEMPLATE = r"D:\abstracts\Templates\Review_1_PPT.pptx"
+TEMPLATE = r"E:\TKR Projects\abstracts\Templates\Review_1_PPT.pptx"
 LAYOUT_FOOTER_OLD = "The Hidden Risk of Social Media"
 
 BANNED = ["social media", "fakeddit", "pheme", "snopes", "mcnn", "bank transaction", "hidden risk", "recommender system", "skincare",
@@ -27,9 +27,10 @@ OBJECTIVES = [
     "Present curriculum coverage, study velocity and engagement metrics on an interactive dashboard.",
 ]
 
-PROBLEM_STATEMENT = ("Build a platform that ingests a student's own academic documents (syllabi, notes, question banks), organises them by subject, unit and topic, "
-                     "answers questions strictly from those documents with the source passage cited, and adapts the study plan to measured topic mastery - "
-                     "running on an ordinary laptop and reporting its accuracy honestly.")
+PROBLEM_STATEMENT = ("Build a platform that turns a student's timetable and syllabi into a structured semester (subjects, units, topics), attaches "
+                     "the student's own notes to each topic, teaches and answers questions strictly from those notes with the source shown, and "
+                     "plans each day from exams, progress and revision - running on an ordinary laptop and reporting its accuracy honestly.")
+
 
 _FALLBACK_REFS = [
     "D. Zhang, H. Yu, J. Huo and M. Su, \"SAC-RAG: Semantic Adaptive Context Compression for Retrieval-Augmented Generation,\" IEEE Access, vol. 14, pp. 117406-117418, 2026, doi: 10.1109/ACCESS.2026.3718025.",
@@ -145,10 +146,10 @@ def build(out_path):
     notes = {}
 
     # ---- 1 title
-    title_slide(S[0], "Document-grounded question answering, adaptive quizzes and a personal study roadmap",
+    title_slide(S[0], "A semester-aware learning platform: timetable, syllabus, notes, grounded tutoring and a personal daily plan",
                 "REVIEW 1  ·  PROBLEM IDENTIFICATION AND RESEARCH")
-    notes[1] = ("Introduce the team and the title. One sentence: the platform reads the student's own syllabi and notes, answers questions only from them with the "
-                "source shown, and turns quiz results into a priority-ranked study roadmap.")
+    notes[1] = ("Introduce the team and the title. One sentence: ALIP organises a student's semester (timetable, subjects, syllabus, notes), "
+                "teaches each topic from the student's own notes, and plans what to study each day.")
 
     # ---- 2 contents
     s = S[1]
@@ -161,16 +162,16 @@ def build(out_path):
 
     # ---- 3 abstract
     s = S[2]
-    set_title(s, "Abstract: from scattered study files to a personal tutor")
+    set_title(s, "Abstract: from scattered files to a semester plan")
     wipe(s)
     W, H = 3.85, 4.9
     for i, (t, body, col, gl) in enumerate([
-        ("The problem", "Students keep syllabi, notes and question banks as scattered files across six to eight subjects. Portals store them without understanding them, and general chatbots answer from the internet, not from the prescribed syllabus.", K.ORANGE, "!"),
-        ("Our idea", "Extract subjects, units and topics from uploaded documents, retrieve the passages that match a question, and answer only from them with the source cited (RAG). Turn quiz results into a priority-ranked roadmap.", K.BLUE, "i"),
-        ("The deliverable", "A web application: upload, document repository with detected topics, cited question answering, auto-generated quizzes, a study roadmap and a dashboard, running offline on a laptop with an optional LLM.", K.GREEN, "✓"),
+        ("The problem", "A B.Tech student juggles a timetable, six to eight subjects, syllabi, notes and exam dates. Portals store the files without understanding them, chatbots answer from the internet, and nothing tells the student what to study today.", K.ORANGE, "!"),
+        ("Our idea", "Read the timetable and syllabus into a structure (semester -> subjects -> units -> topics), attach notes to each topic, teach and answer from those notes with the source shown, and plan each day from exams, progress and revision.", K.BLUE, "i"),
+        ("The deliverable", "A web application: setup from the timetable, syllabus-to-topics import, a learning page per topic with a context-aware tutor, practice, spaced revision, a daily planner and progress analytics. Runs offline; an LLM is optional.", K.GREEN, "✓"),
     ]):
         K.card(s, 0.6 + i * (W + 0.29), 1.5, W, H, t, body, col, gl, body_size=16)
-    notes[3] = "Three points: the study-material problem, the grounded-answer idea taken from retrieval-augmented generation, and a complete application that runs offline."
+    notes[3] = "Three points: the student's real problem (organising a semester, not just finding an answer), the idea of grounding everything in their own syllabus and notes, and the complete application."
 
     # ---- 4 base paper
     s = S[3]
@@ -182,12 +183,12 @@ def build(out_path):
     cards = [
         ("What it proposes [1]", "Semantic Adaptive Compress RAG: an LLM classifies a question as fact, definition or reasoning, a type-specific retrieval strategy fetches passages, and an LLM compression step keeps only evidence snippets before answering.", K.BLUE, "1"),
         ("What it reports [1]", "On HotpotQA, 2WikiMultiHopQA and MuSiQue (1,000 questions each): token use cut by 38-58% for a 1-2 point drop in exact match; adaptive retrieval lifts HotpotQA EM from 0.560 to 0.611.", K.GREEN, "2"),
-        ("What we adopt", "Retrieve-then-answer from the student's own material, a compact context instead of whole chunks, and the question-type view. The paper targets open-domain multi-hop QA, not a student's curriculum or progress analytics.", K.ORANGE, "3"),
+        ("What we adopt", "Retrieval that adapts to context and a compact, grounded context before answering. We adapt by the student's academic scope (topic, unit, subject) instead of question type, and select sentences instead of using an LLM compressor.", K.ORANGE, "3"),
     ]
     for i, (t, b_, col, gl) in enumerate(cards):
         K.card(s, 0.6 + i * (cw + 0.29), 2.75, cw, 4.0, t, b_, col, gl, body_size=14)
-    notes[4] = ("Base paper from the batch file: SAC-RAG, IEEE Access 2026. Figures are from its abstract and Section V. Its setting is general multi-hop question answering with an LLM; "
-                "our setting is a student's own documents, so only the retrieve-and-compress idea carries over.")
+    notes[4] = ("Base paper from the batch file: SAC-RAG, IEEE Access 2026. Figures are from its abstract and Section V. Its setting is open-domain multi-hop QA with an LLM; "
+                "our setting is a student's own semester material, so the idea of adapting retrieval and compacting the context carries over, not the models.")
 
     # ---- 5 literature survey table
     s = S[4]
@@ -209,11 +210,11 @@ def build(out_path):
     s = S[5]
     set_title(s, "Supporting evidence from the base paper")
     wipe(s)
-    gf = K.bar_chart(s, 0.6, 1.4, 7.6, 5.3, ["Exact match\n(HotpotQA)", "Recall@10\n(HotpotQA)"],
-                     [("Naive RAG", [0.560, 0.787]), ("Adaptive RAG", [0.611, 0.880])],
-                     colors=[K.BLUE, K.ORANGE], number_format="0.000", font_size=13, max_value=1.1)
-    K.card(s, 8.5, 1.45, 4.23, 2.6, "Retrieval matters [1]", "Choosing the retrieval strategy by question type raised EM from 0.560 to 0.611 and Recall@10 from 0.787 to 0.880 on HotpotQA.", K.GREEN, "↑", body_size=14)
-    K.card(s, 8.5, 4.2, 4.23, 2.5, "Education evidence [2][3]", "TutorLLM: +10% satisfaction, +5% quiz score. Assessment RAG: 94-99% agreement with humans on 701 essays.", K.ORANGE, "i", body_size=14)
+    K.bar_chart(s, 0.6, 1.4, 7.6, 5.3, ["Exact match\n(HotpotQA)", "Recall@10\n(HotpotQA)"],
+                [("Naive RAG", [0.560, 0.787]), ("Adaptive RAG", [0.611, 0.880])],
+                colors=[K.BLUE, K.ORANGE], number_format="0.000", font_size=13, max_value=1.1)
+    K.card(s, 8.5, 1.45, 4.23, 2.6, "Retrieval matters [1]", "Choosing the retrieval strategy for the question raised EM from 0.560 to 0.611 and Recall@10 from 0.787 to 0.880 on HotpotQA.", K.GREEN, "↑", body_size=14)
+    K.card(s, 8.5, 4.2, 4.23, 2.5, "Education evidence [2][3]", "TutorLLM: +10% satisfaction, +5% quiz score with knowledge tracing. Assessment RAG: 94-99% agreement with humans on 701 essays.", K.ORANGE, "i", body_size=14)
     notes[6] = ("Chart values are from the SAC-RAG paper's text (HotpotQA, 1,000 questions, gpt-5-mini). They are the paper's results, not ours; our own measurements "
                 "come in later reviews on a different, smaller notes corpus.")
 
@@ -221,42 +222,46 @@ def build(out_path):
     s = S[6]
     set_title(s, "Existing system and current approaches")
     wipe(s)
-    K.flow(s, 0.6, 1.55, 12.13, 1.1, [("PDFs, notes, timetables on disk", K.NAVY), ("Portal stores the files", K.NAVY), ("Keyword search or a general chatbot", K.NAVY), ("Student studies without feedback", K.NAVY)], size=15, gap=0.5)
-    K.card(s, 0.6, 3.1, 5.95, 3.55, "Learning portals", "Hold content and track completion but do not read what is inside the files: units, topics and learning objectives stay invisible, and recommendations are identical for every learner.", K.BLUE, "1", body_size=16)
-    K.card(s, 6.78, 3.1, 5.95, 3.55, "General chatbots", "Explain concepts well but answer from public data, may hallucinate when not grounded in a trusted source, and know nothing about the student's syllabus or progress.", K.ORANGE, "2", body_size=16)
-    notes[7] = "Today's path: files in folders, a portal that stores them, and a chatbot that does not know the syllabus."
+    K.flow(s, 0.6, 1.55, 12.13, 1.1, [("Timetable, syllabus, notes as files", K.NAVY), ("Portal or folder stores them", K.NAVY), ("Upload-and-ask chatbot", K.NAVY), ("Student plans alone", K.NAVY)], size=15, gap=0.5)
+    K.card(s, 0.6, 3.1, 3.85, 3.55, "Learning portals", "Hold content and track completion but do not read the files: units, topics and exam dates stay invisible, and every learner gets the same view.", K.BLUE, "1", body_size=15)
+    K.card(s, 4.74, 3.1, 3.85, 3.55, "General chatbots", "Explain well but answer from public data, may hallucinate without a trusted source, and know nothing about the student's syllabus, timetable or progress.", K.ORANGE, "2", body_size=15)
+    K.card(s, 8.88, 3.1, 3.85, 3.55, "Our version 1",
+           f"We built and measured this design first: topics were TF-IDF keywords, 'UNIT-I' and 'Module 1' headings were found 0 of 5 times, "
+           f"{F.ABS['off_topic_answered_by_shipped']} of {F.ABS['n_off_topic']} off-topic questions were answered, and progress was quiz accuracy only.", K.PURPLE, "3", body_size=14)
+    notes[7] = ("Today's path: files in folders, a portal that stores them, a chatbot that does not know the syllabus. The third card is our own first version (October 2026), "
+                "which we evaluated; its measured gaps motivate the redesign.")
 
     # ---- 8 limitations
     s = S[7]
     set_title(s, "Limitations of existing methods")
     wipe(s)
     items = [
-        ("Files are not understood", "Learning platforms store academic files but never extract the units, topics or learning objectives inside them.", K.ORANGE, "1"),
-        ("One size for everyone", "Recommendations are identical for every learner and ignore prior performance and study behaviour.", K.BLUE, "2"),
-        ("Answers off the syllabus", "General-purpose chatbots answer from public internet data rather than the student's prescribed syllabus.", K.GREEN, "3"),
-        ("No single progress view", "Students cannot see what has been studied, what remains and how well each topic is understood.", K.PURPLE, "4"),
+        ("Files are not understood", "Platforms store syllabi and notes but never extract units, topics or objectives; scans and tables are lost.", K.ORANGE, "1"),
+        ("No semester context", "Timetable, subjects and exam dates are not connected to the material, so nothing is prioritised by urgency.", K.BLUE, "2"),
+        ("Answers off the syllabus", "Chatbots answer from public data and rarely show which passage of the student's notes supports an answer.", K.GREEN, "3"),
+        ("No plan, revision or progress view", "Students cannot see what is studied, what is confusing and what is due for revision, or what to do today.", K.PURPLE, "4"),
     ]
     for i, (t, b_, col, gl) in enumerate(items):
         r, c = divmod(i, 2)
         K.card(s, 0.6 + c * 6.18, 1.5 + r * 2.7, 5.95, 2.5, t, b_, col, gl, body_size=17)
-    notes[8] = "The four problem points come from the batch problem statement. Each maps to a module: document analysis, roadmap, cited question answering, dashboard."
+    notes[8] = "The four limitations map to the four parts of the redesign: structure extraction, semester model, grounded tutor, planner with revision and progress."
 
     # ---- 9 research gap
     s = S[8]
     set_title(s, "Research gap")
     wipe(s)
     gaps = [("RAG for QA only", "Existing RAG work targets general question answering and context compression, not a student's own curriculum."),
-            ("Ingestion missing", "None of the surveyed systems combines document ingestion with tutoring grounded in the student's syllabus."),
-            ("Analytics missing", "Progress analytics (topic mastery, priorities) is not joined to retrieval-based tutoring."),
-            ("Honest evaluation", "Educational RAG papers report satisfaction or agreement; retrieval hit rate, context size and abstention on a notes corpus are rarely measured."),
+            ("Structure missing", "No surveyed system turns a timetable and syllabus into a semester -> subject -> unit -> topic structure that notes attach to."),
+            ("Analytics missing", "Progress states, spaced revision and exam urgency are not joined to tutoring grounded in the student's notes."),
+            ("Honest evaluation", "Educational RAG papers report satisfaction or agreement; parser accuracy, retrieval hit rate and abstention on notes are rarely measured."),
             ("Small-scale use", "Published systems assume LLM services or GPUs; a laptop-only, offline platform for one student is not covered.")]
     for i, (k, v) in enumerate(gaps):
         y = 1.45 + i * 1.08
         K.box(s, 0.6, y, 2.6, 0.9, fill=K.NAVY, line=None, radius=0.06)
         K.text(s, 0.6, y, 2.6, 0.9, k, size=16, color=K.WHITE, bold=True, align="c", anchor="m")
         K.text(s, 3.5, y, 9.2, 0.9, v, size=17, color=K.INK, anchor="m")
-    notes[9] = ("The first two rows restate the gap in the batch survey. The last three are our reading of the surveyed papers; "
-                "they are why the project measures its own retrieval quality instead of quoting results.")
+    notes[9] = ("The first row restates the gap in the batch survey. The others are our reading of the surveyed papers and of our own version-1 evaluation; "
+                "they are why the project measures its own parsers and retrieval instead of quoting results.")
 
     # ---- 10 problem statement
     s = S[9]
@@ -264,21 +269,21 @@ def build(out_path):
     wipe(s)
     K.box(s, 0.6, 1.45, 12.13, 2.75, fill=K.CARD)
     K.text(s, 0.95, 1.6, 11.45, 2.5, PROBLEM_STATEMENT, size=19, color=K.INK, anchor="m")
-    for i, (t, b_) in enumerate([("Input", "Syllabi, lecture notes, timetables and question banks as PDF, DOCX or TXT; free-text questions; quiz answers"),
-                                 ("Output", "Detected subjects and topics, answers with cited source passages, quizzes, a ranked roadmap, a dashboard"),
-                                 ("Users", "Students (the platform keeps each student's documents and results separate)")]):
+    for i, (t, b_) in enumerate([("Input", "College timetable, syllabi and notes (PDF, DOCX, TXT, images and scans), exam dates, study availability, questions"),
+                                 ("Output", "A semester structure, a learning page per topic with grounded explanations and a tutor, practice, revision schedule, a daily plan and progress"),
+                                 ("Users", "Students; each student's semester, files and activity are private")]):
         x = 0.6 + i * 4.14
         K.box(s, x, 4.5, 3.85, 2.0)
         K.text(s, x + 0.25, 4.62, 3.4, 0.4, t, size=18, color=K.INK, bold=True)
         K.text(s, x + 0.25, 5.05, 3.4, 1.1, b_, size=14, color=K.TXT)
-    notes[10] = "Read the statement slowly: the input is the student's own files, the output is a cited answer plus an adaptive plan, and each student's data is private."
+    notes[10] = "Read the statement slowly: the input is the student's own semester material, the output is a structured semester with grounded learning and a daily plan."
 
     # ---- 11 objectives
     s = S[10]
     set_title(s, "Objectives")
     wipe(s)
     K.text(s, 0.6, 1.4, 12.13, 5.4, [(f"{i}.  {o}", {"space_after": 10}) for i, o in enumerate(OBJECTIVES, 1)], size=22, color=K.INK)
-    notes[11] = "The six objectives from the proposal. Later reviews report which were met and which only partly (for example embeddings and compression)."
+    notes[11] = "The six objectives from the batch proposal. Later reviews report which were met; semantic embeddings (2) and LLM compression (4) remain open."
 
     # ---- 12 proposed approach
     s = S[11]
@@ -286,41 +291,40 @@ def build(out_path):
     wipe(s)
     cw = 2.88
     for i, (t, b_, col, gl) in enumerate([
-        ("Ingest", "Extract text from PDF, DOCX and TXT, clean it, cut it into 180-word chunks, detect subject and unit headings and TF-IDF keywords as topics.", K.BLUE, "1"),
-        ("Retrieve", "Index each student's chunks (TF-IDF, cosine similarity) and fetch the top passages for a question; baselines BM25 and dense embeddings are compared.", K.GREEN, "2"),
-        ("Answer", "Select the key sentences of the retrieved passages (offline) or send them to an optional LLM; always show the source file and passage.", K.ORANGE, "3"),
-        ("Adapt", "Generate fill-in-the-blank quizzes from the notes, grade them, and rank topics High, Medium or Low by accuracy for the roadmap and dashboard.", K.PURPLE, "4"),
+        ("Organise", "Parse the timetable (DOCX, PDF, image via OCR, text) into days, slots, subjects and labs; the student reviews and saves; semesters and exams are kept.", K.BLUE, "1"),
+        ("Structure", "Parse each syllabus into units, topics and subtopics (UNIT-I, Module, Chapter, hours); notes are uploaded to a subject, unit or topic and indexed.", K.GREEN, "2"),
+        ("Learn", "A page per topic: lessons at six levels built from the notes, practice, and a tutor that searches the current topic and subject first and labels anything beyond the notes.", K.ORANGE, "3"),
+        ("Plan", "Topic states, spaced revision and exam dates drive a daily plan within the student's available minutes, each task with its reason.", K.PURPLE, "4"),
     ]):
         K.card(s, 0.6 + i * (cw + 0.2), 1.45, cw, 3.4, t, b_, col, gl, body_size=14)
     K.box(s, 0.6, 5.1, 12.13, 1.5)
     K.circle(s, 0.85, 5.4, 0.7, K.NAVY, "W", 18)
     K.text(s, 1.8, 5.3, 10.7, 0.5, "Application", size=17, color=K.INK, bold=True)
-    K.text(s, 1.8, 5.8, 10.7, 0.75, "FastAPI service (14 endpoints) with a signed-cookie login and SQLite storage, a React interface (upload, documents, ask, quiz, roadmap, dashboard) and the original Flask pages.", size=15, color=K.TXT)
-    notes[12] = "Four stages from files to an adaptive plan, and the application around them. The compression idea from [1] is approximated by extractive sentence selection."
+    K.text(s, 1.8, 5.8, 10.7, 0.75, "FastAPI service with a signed-cookie login and a SQLite academic data model; a React interface with setup, semester, subjects, topic learning, planner, revision, progress and tutor screens. Works offline; an LLM is optional.", size=15, color=K.TXT)
+    notes[12] = "Four stages from a semester's files to a daily plan, and the application around them."
 
     # ---- 13 architecture
     s = S[12]
     set_title(s, "High-level proposed architecture")
     wipe(s)
     K.picture(s, F.diag("01_system_architecture.png"), 2.0, 1.3, 9.3, 5.3)
-    K.text(s, 0.6, 6.62, 12.13, 0.3, "The React interface calls the FastAPI service; retrieval, document analysis and quiz modules share one SQLite database and an uploads folder", size=12, color=K.TXT, align="c", italic=True)
-    notes[13] = "Follow the diagram: the browser on the left, the API with the retrieval and quiz modules in the middle, storage on the right, and the optional LLM below."
+    K.text(s, 0.6, 6.62, 12.13, 0.3, "React interface -> FastAPI routers (academic, materials, learning, study) -> services (parsers, extraction/OCR, scoped retrieval, lessons, planner) -> SQLite and uploads", size=12, color=K.TXT, align="c", italic=True)
+    notes[13] = "Follow the diagram: the browser on the left, the API with its services in the middle, storage on the right, and the optional LLM."
 
     # ---- 14 expected outcomes
     s = S[13]
     set_title(s, "Expected outcomes and contributions")
     wipe(s)
-    outs = [("Document repository", "Subjects, units and topics detected per upload; chunks stored per student.", K.BLUE, "1"),
-            ("Cited answers", "Every answer lists the source file, passage number and match score.", K.GREEN, "2"),
-            ("Context compression", "A short answer from a long retrieved context; we measure what it costs in recall.", K.ORANGE, "3"),
-            ("Adaptive roadmap", "Topics ranked High, Medium or Low from quiz accuracy.", K.PURPLE, "4"),
-            ("Honest evaluation", "Hit@k and MRR on 72 questions over a 672-chunk corpus, abstention, quiz quality, latency and an 84-test suite.", K.BLUE, "5"),
+    outs = [("Semester from files", "Timetable and syllabus parsed into an editable semester, subject, unit and topic structure.", K.BLUE, "1"),
+            ("Notes in context", "Materials attached to a subject, unit or topic; OCR for scans; visible processing status.", K.GREEN, "2"),
+            ("Grounded learning", "Topic lessons and tutor answers from the student's notes, with sources and honest labels.", K.ORANGE, "3"),
+            ("What to study today", "A daily plan with reasons from exams, confusion, revision due and available time.", K.PURPLE, "4"),
+            ("Honest evaluation", "Parser accuracy, scoped retrieval Hit@k, abstention, lesson grounding, planner checks and an automated test suite.", K.BLUE, "5"),
             ("Reproducibility", "Scripts rebuild the corpus, metrics, figures, screenshots and tests.", K.GREEN, "6")]
     for i, (t, b_, col, gl) in enumerate(outs):
         r, c = divmod(i, 3)
         K.card(s, 0.6 + c * 4.14, 1.5 + r * 2.7, 3.85, 2.5, t, b_, col, gl, body_size=15)
-    notes[14] = ("Expected outcomes. The baseline already measured for the shipped retriever is Hit@4 0.792 on 672 chunks; "
-                 "we report whatever the experiments show, including where objectives are only partly met.")
+    notes[14] = "Expected outcomes. We report whatever the experiments show, including the objectives that are only partly met."
 
     # ---- 15 references
     s = S[14]
@@ -334,7 +338,7 @@ def build(out_path):
 
     # ---- 16 thank you
     thank_you(S[15])
-    notes[16] = "Likely questions: why TF-IDF and not embeddings; what 'compression' means here; what happens without an LLM key; how the roadmap decides priority."
+    notes[16] = "Likely questions: why not embeddings; how a messy syllabus is handled (review screen); what happens without an LLM key; how the plan decides priority."
 
     for i, sl in enumerate(S, 1):
         K.set_notes(sl, notes[i])

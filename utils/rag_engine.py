@@ -4,24 +4,16 @@ Lightweight Retrieval-Augmented Generation engine.
 Retrieval: TF-IDF + cosine similarity over document chunks (no external
 model downloads needed, so the project runs fully offline).
 
-Generation priority (automatic fallback on error/rate limit):
-1. Google AI Studio Gemini Flash (if GEMINI_API_KEY is configured)
-2. Groq free-tier open models (if GROQ_API_KEY is configured)
-3. Anthropic Claude (if ANTHROPIC_API_KEY is configured)
-4. Built-in offline TF-IDF extractive sentence answering (always available)
+Generation: if an ANTHROPIC_API_KEY is configured in the environment,
+the retrieved chunks are sent as context to Claude for a natural-language
+answer. Otherwise the engine falls back to an extractive method that
+picks the most query-relevant sentences from the retrieved chunks, so
+the app remains fully functional with zero API keys/costs.
 """
-import logging
 import re
-
-import httpx
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-
-logger = logging.getLogger(__name__)
-
-GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
-GROQ_MODELS = ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
 
 
 class RAGEngine:
@@ -92,107 +84,8 @@ class RAGEngine:
         if not top_sents:
             top_sents = [s for s, _ in sentences[:3]]
 
-        return " ".join(top_sents)
-
-    @staticmethod
-    def _build_prompt(query, retrieved):
-        context = "\n\n".join(f"[Source: {r['doc_name']}]\n{r['text']}" for r in retrieved)
-        return (
-            "You are a helpful study assistant. Answer the student's question clearly and concisely "
-            "using ONLY the provided context. If the context does not contain enough information, say so.\n\n"
-            f"Context:\n{context}\n\nQuestion: {query}\n\nAnswer:"
-        )
-
-    def _gemini_answer(self, prompt, api_key, timeout=15.0):
-        for model in GEMINI_MODELS:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            try:
-                resp = httpx.post(
-                    url,
-                    headers={"x-goog-api-key": api_key},
-                    json={
-                        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                        "generationConfig": {"maxOutputTokens": 600, "temperature": 0.2},
-                    },
-                    timeout=timeout,
-                )
-                if resp.status_code != 200:
-                    logger.warning("Gemini model %s returned HTTP %s", model, resp.status_code)
-                    continue
-                data = resp.json()
-                candidates = data.get("candidates") or []
-                if not candidates:
-                    continue
-                parts = candidates[0].get("content", {}).get("parts") or []
-                text = "\n".join(
-                    p.get("text", "") for p in parts if p.get("text") and not p.get("thought")
-                ).strip()
-                if text:
-                    return text
-            except Exception as exc:
-                logger.warning("Gemini model %s failed: %s", model, type(exc).__name__)
-        return None
-
-    def _groq_answer(self, prompt, api_key, timeout=15.0):
-        for model in GROQ_MODELS:
-            try:
-                resp = httpx.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {api_key}"},
-                    json={
-                        "model": model,
-                        "messages": [{"role": "user", "content": prompt}],
-                        "max_tokens": 700,
-                        "temperature": 0.2,
-                    },
-                    timeout=timeout,
-                )
-                if resp.status_code != 200:
-                    logger.warning("Groq model %s returned HTTP %s", model, resp.status_code)
-                    continue
-                choices = resp.json().get("choices") or []
-                if not choices:
-                    continue
-                text = (choices[0].get("message", {}).get("content") or "").strip()
-                if text:
-                    return text
-            except Exception as exc:
-                logger.warning("Groq model %s failed: %s", model, type(exc).__name__)
-        return None
-
-    def generate_answer_with_provider(
-        self,
-        query,
-        *,
-        gemini_api_key=None,
-        groq_api_key=None,
-        anthropic_api_key=None,
-        top_k=4,
-    ):
-        """Return (answer, retrieved, provider) where provider is 'gemini', 'groq', 'anthropic', or None."""
-        retrieved = self.retrieve(query, top_k=top_k)
-        if not retrieved:
-            return self._extractive_answer(query, retrieved), retrieved, None
-
-        prompt = self._build_prompt(query, retrieved)
-
-        if gemini_api_key:
-            text = self._gemini_answer(prompt, gemini_api_key)
-            if text:
-                return text, retrieved, "gemini"
-
-        if groq_api_key:
-            text = self._groq_answer(prompt, groq_api_key)
-            if text:
-                return text, retrieved, "groq"
-
-        if anthropic_api_key:
-            try:
-                return self._llm_answer(query, retrieved, anthropic_api_key), retrieved, "anthropic"
-            except Exception as exc:
-                logger.warning("Anthropic failed, falling back to extractive: %s", type(exc).__name__)
-
-        return self._extractive_answer(query, retrieved), retrieved, None
+        answer = " ".join(top_sents)
+        return answer
 
     def generate_answer(self, query, api_key=None, top_k=4):
         retrieved = self.retrieve(query, top_k=top_k)
@@ -209,12 +102,19 @@ class RAGEngine:
 
     def _llm_answer(self, query, retrieved, api_key):
         import anthropic
-        prompt = self._build_prompt(query, retrieved)
+        context = "\n\n".join(f"[Source: {r['doc_name']}]\n{r['text']}" for r in retrieved)
         client = anthropic.Anthropic(api_key=api_key)
         message = client.messages.create(
             model="claude-sonnet-4-6",
             max_tokens=500,
-            messages=[{"role": "user", "content": prompt}],
+            messages=[{
+                "role": "user",
+                "content": (
+                    "You are a study assistant. Answer the student's question using ONLY "
+                    "the context below. If the context is insufficient, say so.\n\n"
+                    f"Context:\n{context}\n\nQuestion: {query}\n\nAnswer:"
+                ),
+            }],
         )
         parts = [block.text for block in message.content if getattr(block, "type", "") == "text"]
         return "\n".join(parts).strip() or "I could not generate an answer from the provided context."
