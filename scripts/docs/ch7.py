@@ -1,155 +1,155 @@
-"""Chapter 7: System Testing."""
-
-import json
-import os
+"""Chapter 7: System Testing (version 2)."""
 
 from . import facts as F
-from .blocks import B, FIG, H1, H2, H3, P, TAB
-
-
-def _api_row(label, key):
-    r = F.API[key]
-    return [label, str(r["n"]), f"{r['median_ms']:.1f}", f"{r['p95_ms']:.1f}", f"{r['max_ms']:.1f}"]
+from .blocks import B, FIG, H1, H2, H3, N, P, TAB
 
 
 def blocks():
     T = F.TESTS
     tf = F.TEST_FILES
-    A = F.API
-    up = [u["ms"] for u in A["uploads"]]
-    A1 = json.load(open(os.path.join(F.EXP_DIR, "api_latency_run1.json"), encoding="utf-8"))
-    up1 = [u["ms"] for u in A1["uploads"]]
+    passed = T["tests"] - T["failures"] - T["errors"] - T["skipped"]
+    v1_unit = tf["test_text_extraction.py"] + tf["test_rag_engine.py"] + tf["test_quiz_generator.py"]
     b = [H1("CHAPTER 7: SYSTEM TESTING")]
 
+    # 7.1
     b += [H2("7.1 Testing strategy"),
-          P("Before this documentation work the project contained a single end-to-end script, `scripts/smoke_test.py`, and no automated tests. The suite described here was written to measure the product as it is, not to confirm it: where the code has a limitation, a test records the current behaviour and the limitation is listed in Section 7.9 and in Chapter 9. "
-            "The suite checks behaviour (does an upload create the right rows, is another user's document invisible, is a quiz graded on the server); retrieval and answer quality are measured on a corpus and reported in Chapter 8."),
-          P(f"Testing has five layers: small functions tested directly with `pytest`; every API endpoint called through FastAPI's `TestClient` against a temporary SQLite database and upload folder (the suite never touches `instance/app.db`); a separate group of security tests; a scripted browser walk through the real interface; and response times measured on a running server. "
-            f"The whole pytest run takes {T['seconds']:.1f} seconds on the development machine ({F.ENV['cpu']}, {F.ENV['ram']} RAM)."),
+          P(f"Testing has six layers: functions tested directly with `pytest`; every API endpoint called through FastAPI's `TestClient` against a temporary SQLite database and upload folder (the suite never touches "
+            "`instance/app.db`, and the language model is switched off so the offline engines are tested deterministically); a security group; a cross-user isolation test; an end-to-end smoke test against a running server; "
+            f"and a browser walk-through of every screen. The whole pytest run takes {T['seconds']:.1f} seconds on the development machine ({F.ENV['cpu']}, {F.ENV['ram']} RAM)."),
           TAB("Test layers and results", ["Layer", "What it covers", "How", "Result"],
-              [["Unit", "Text extraction, chunking, heading and topic detection, file-type check, retrieval engine, quiz generator", "`pytest`, direct import of `utils/`", f"{tf['test_text_extraction.py'] + tf['test_rag_engine.py'] + tf['test_quiz_generator.py']} tests pass"],
-               ["Integration and functional", "Every endpoint: authentication, upload, documents, ask, quiz, roadmap, dashboard", "`pytest`, `TestClient`, temporary database", f"{tf['test_api.py']} tests pass"],
-               ["Security", "Hashing, injection strings, path traversal, cookie flags, tampered cookie, CORS, isolation between users", "`pytest`", f"{tf['test_security.py']} tests pass"],
-               ["End-to-end smoke test", "Register, login, upload, ask, quiz, roadmap, dashboard, delete, logout against the running API", "`scripts/smoke_test.py`", f"{F.SMOKE_TOTAL} of {F.SMOKE_TOTAL} checks pass"],
-               ["Front end", "Type check, production build, console errors and layout overflow on 1440, 768 and 360 pixel screens, light and dark", "`npm run build`, Playwright", "Build succeeds; console clean"],
-               ["Performance", "Response time of each endpoint; retrieval time against index size", "`scripts/measure_api.py`, `scripts/run_experiments.py`", "Measured (Section 7.8)"]],
-              widths=[1.3, 2.7, 1.6, 1.0], align=["l", "l", "l", "c"], size=9),
-          P(f"In total **{T['tests']} pytest tests ran: {T['tests'] - T['failures'] - T['errors'] - T['skipped']} passed, {T['failures']} failed, {T['errors']} errored and {T['skipped']} were skipped**, and all {F.SMOKE_TOTAL} smoke checks passed. "
-            "Line coverage was not measured, so no coverage figure is claimed. The first run exposed one error, in the test itself (the expected length of the last chunk of a 500-word text was 80 instead of 50); the code under test was correct.")]
+              [["Unit", "Parsers (timetable, syllabus), chunking, file signatures, migration; version-1 utilities kept for the Flask app", "`pytest`, direct import",
+                f"{tf['test_parsers.py'] + v1_unit} tests pass"],
+               ["Integration and functional", "Semesters, exams, timetable, subjects, syllabus, units, topics, materials, lessons, resources, practice, tutor, sessions, planner, revision, dashboard, progress",
+                "`pytest`, `TestClient`, temporary database", f"{tf['test_academic.py'] + tf['test_materials.py'] + tf['test_learning.py'] + tf['test_planning.py']} tests pass"],
+               ["Security", "Authentication, password policy, throttling, hashing, protected routes, cookies, headers, CORS, upload validation, path traversal", "`pytest`", f"{tf['test_auth_security.py']} tests pass"],
+               ["Data isolation", "21 requests by a second user against every kind of id-addressed resource of the first", "`pytest`, two clients", f"{tf['test_isolation.py']} test passes"],
+               ["End to end", "Register to logout through 31 API calls on a running server: setup, timetable, syllabus, notes, lesson, resources, practice, tutor, plan, revision, dashboard, progress", "`scripts/smoke_test.py`",
+                f"{F.SMOKE_TOTAL} of {F.SMOKE_TOTAL} calls succeed"],
+               ["User interface", "Type check and production build; 30 screens visited with real data; console errors, failed requests, horizontal overflow at 390 and 820 px", "`npm run build`, Playwright",
+                "Build succeeds; 0 errors, 0 failed requests, no overflow"]],
+              widths=[1.2, 2.9, 1.4, 1.1], align=["l", "l", "l", "c"], size=8.5),
+          P(f"In total **{T['tests']} pytest tests ran: {passed} passed, {T['failures']} failed, {T['errors']} errored, {T['skipped']} skipped** (`experiments/pytest_report.xml`). "
+            "Line coverage was not measured, so no coverage figure is claimed. During development the suite found real defects that were fixed before the final run; they are listed in Section 7.7."),
+          TAB("Test files", ["File", "Tests", "Area"],
+              [["test_auth_security.py", str(tf["test_auth_security.py"]), "Authentication, password rules, throttling, cookies, headers, CORS, upload validation"],
+               ["test_academic.py", str(tf["test_academic.py"]), "Setup status, semesters, exams, timetable import and editing, subjects, syllabus, units and topics"],
+               ["test_learning.py", str(tf["test_learning.py"]), "Topic page, progress signals, lessons, resources, practice, saved notes, tutor, sessions, activity log"],
+               ["test_planning.py", str(tf["test_planning.py"]), "Preferences, daily plan, priorities, exam urgency, task actions, spaced revision, dashboard and progress"],
+               ["test_parsers.py", str(tf["test_parsers.py"]), "Timetable and syllabus parsers, chunking, file signatures, database migration"],
+               ["test_materials.py", str(tf["test_materials.py"]), "Uploads at three levels, processing status, rename/move/replace/reprocess/delete, scoped retrieval"],
+               ["test_isolation.py", str(tf["test_isolation.py"]), "Cross-user isolation on every id-addressed route"],
+               ["test_text_extraction.py, test_rag_engine.py, test_quiz_generator.py", str(v1_unit), "Version-1 utilities kept for the original Flask app"]],
+              widths=[2.4, 0.6, 3.6], align=["l", "c", "l"], size=8.5)]
 
+    # 7.2 unit
     b += [H2("7.2 Unit testing"),
-          P("The unit tests import the real modules and mock only the LLM call. Text files are created in a temporary folder, Word files with `python-docx`, and PDF files by a small helper that writes a minimal valid one-page PDF, with or without a text layer, so that no binary fixture is stored."),
-          TAB("Unit test cases (tests/test_text_extraction.py, test_rag_engine.py, test_quiz_generator.py)", ["ID", "Test function", "Checks", "Result"],
-              [["U1", "test_extract_txt, test_extract_docx_paragraphs, test_extract_pdf_text_layer", "Text is recovered from TXT, DOCX paragraphs and a PDF with a text layer", "Pass"],
-               ["U2", "test_extract_docx_ignores_table_cells", "Known limitation: text inside Word tables is not extracted", "Pass (records the limitation)"],
-               ["U3", "test_extract_pdf_without_text_layer_is_empty, test_extract_corrupt_pdf_does_not_raise", "A scan-like PDF gives empty text; a corrupt PDF gives `[Could not extract text ...]` and no exception", "Pass"],
-               ["U5", "test_chunk_text_size_and_overlap", "500 words give windows of 180, 180, 180 and 50 words; the last 30 words of one window open the next", "Pass"],
-               ["U7", "test_detect_subject_hints_standard_headings, _deduplicates_and_caps", "Subject, course, unit and chapter headings are found; duplicates removed; at most 15 returned", "Pass"],
-               ["U8", "test_detect_subject_hints_roman_numerals_not_recognised", "Known limitation: `UNIT-I`, `Unit I:` and `Module 1:` give no hints", "Pass (records the limitation)"],
-               ["U9", "test_extract_topics_prefers_hints_then_keywords, _short_text_falls_back", "The sample notes give 12 topics starting with the subject; a tiny text gives none", "Pass"],
-               ["U11", "test_retrieves_the_right_chunk, test_scores_are_sorted_descending", "The LIFO chunk is ranked first for a LIFO question; scores are positive, at most 1 and sorted", "Pass"],
-               ["U12", "test_empty_index_returns_nothing, test_query_without_shared_terms_has_no_results", "No index or no shared term returns an empty list and the message `No relevant content ...`", "Pass"],
-               ["U14", "test_extractive_answer_is_taken_from_retrieved_text", "Every word of the answer occurs in the retrieved chunks", "Pass"],
-               ["U16", "test_quiz_has_requested_number_and_valid_structure, test_terms_are_not_reused_within_one_quiz", "Five questions, four distinct options, answer index consistent, each term used once", "Pass"],
-               ["U17", "test_too_little_text_returns_empty", "Fewer than four candidate terms gives no quiz", "Pass"]],
-              widths=[0.4, 2.4, 3.0, 0.9], align=["c", "l", "l", "c"], size=8.5),
-          P("Together the unit tests cover every public function of `utils/text_extraction.py`, `utils/rag_engine.py` and `utils/quiz_generator.py`. The LLM call itself (`_llm_answer`) is not exercised against the real service.")]
+          P("The parser tests build their inputs in code - a Word document with a merged laboratory cell and a legend table, a text timetable with days as columns, a PNG image drawn with Pillow for the OCR path, "
+            "minimal PDFs with and without a text layer - so no binary fixture is stored in the repository."),
+          TAB("Unit test cases (tests/test_parsers.py)", ["ID", "Test", "Checks", "Result"],
+              [["U1", "test_timetable_docx_with_merged_lab_and_legend", "Monday slots 09:00-10:00, 10:00-11:00 and one lab 11:00-13:00 from two merged cells; codes resolved to subject names and faculty from the legend; lunch recognised", "Pass"],
+               ["U2", "test_timetable_days_as_columns", "A table with days as columns is transposed: four slots, Physics and Chemistry at 09:00", "Pass"],
+               ["U3", "test_timetable_image_ocr", "A timetable image read by RapidOCR: Monday 09:00 Physics and Tuesday 11:00 English found", "Pass"],
+               ["U4", "test_semester_detection", "\"III B.Tech II Semester, Academic Year 2026-2027\" gives semester 2 and year 2026-27", "Pass"],
+               ["U5", "test_syllabus_module_titles_on_next_line_and_hours", "\"MODULE I\" with the title on the next line and \"(8 Hrs)\"; semicolon topic lists; references excluded", "Pass"],
+               ["U6", "test_syllabus_multiple_courses_picks_matching_subject", "A file with two courses: the block of the requested subject is used, with a warning", "Pass"],
+               ["U7", "test_syllabus_without_unit_headings_falls_back_to_one_unit", "No headings: one unit and a warning to split it on the review screen", "Pass"],
+               ["U8", "test_chunking_is_sentence_aware_and_keeps_pages", "Chunks end at sentence boundaries and never cross a page", "Pass"],
+               ["U9", "test_file_signature_checks", "PDF, PNG and text signatures accepted; a fake PDF and binary text rejected", "Pass"],
+               ["U10", "test_migration_upgrades_a_legacy_database", "A version-1 database is upgraded twice (idempotent); old uploads become unassigned ready materials; no foreign-key violations", "Pass"]],
+              widths=[0.4, 2.3, 3.1, 0.6], align=["c", "l", "l", "c"], size=8.5),
+          P(f"The {v1_unit} unit tests of the version-1 utilities (text extraction, the original RAG engine and quiz generator) were kept because the original Flask application still uses those modules; "
+            "two of them deliberately record version-1 limitations (Word tables ignored, Roman-numeral unit headings not recognised) that the version-2 parsers remove.")]
 
+    # 7.3 integration
     b += [H2("7.3 Integration testing"),
-          P(f"The {tf['test_api.py']} API tests (`tests/test_api.py`) run the real FastAPI application, the real SQLite schema and the real pipeline in one process, with a fresh user per test so that tests do not depend on one another. "
-            "They check the contract between the layers: rows created by an upload are visible through the documents list and the dashboard, the index rebuilt after an upload or deletion changes what a question can find, and quiz results written at submission appear in the roadmap and the subject chart."),
-          TAB("Integration test cases (tests/test_api.py)", ["ID", "Test function", "Scenario and expected result", "Result"],
-              [["I1", "test_register_login_me_logout", "Register, log in, read the user, log out; `me` returns null afterwards", "Pass"],
-               ["I2", "test_upload_txt_creates_document_topics_and_chunks", "The sample notes give 4 chunks and 12 topics; the list shows the chunk count and hides the file path", "Pass"],
-               ["I3", "test_ask_answers_from_the_upload_with_sources_and_history", "The LIFO question returns an answer containing `Last In First Out`, the source file name, and an entry in the history", "Pass"],
-               ["I4", "test_deleting_a_document_removes_it_from_answers", "After deletion the same question has no sources", "Pass"],
-               ["I6", "test_quiz_flow_grades_and_feeds_roadmap_and_dashboard", "Five questions without answer keys; an empty submission scores 0; the roadmap has five High rows; the dashboard counts one document and five attempts", "Pass"],
-               ["I7", "test_quiz_submit_with_correct_answers_scores_100", "Submitting the stored answer indexes scores 100 percent and every roadmap row becomes Low", "Pass"],
-               ["I9", "test_upload_docx", "A Word file is accepted and indexed", "Pass"]],
-              widths=[0.4, 2.5, 3.1, 0.7], align=["c", "l", "l", "c"], size=8.5)]
+          P("Integration tests run the real FastAPI application, the real schema with its migration and the real background processing in one process. Each test creates its own user (fixtures `user` and `academic`, the latter "
+            "with a semester, a DBMS subject and the sample syllabus applied), so tests do not depend on one another. They check that the layers agree: a material uploaded to a topic is processed in the background and its "
+            "chunks are found by the topic's retrieval; a lesson built from those chunks is cached and rebuilt when another note is added; a status change written by the topic page appears in the plan, the revision list, "
+            "the dashboard and the progress screen."),
+          TAB("Integration test cases (selection)", ["ID", "Test", "Path through the system", "Result"],
+              [["I1", "test_upload_to_topic_processes_and_links_context", "Upload -> background extraction and chunking -> status ready, job log, subject/unit/topic links", "Pass"],
+               ["I2", "test_lesson_levels_are_grounded_and_cached", "Notes -> lesson at two levels -> every body sentence found in the notes -> cached -> new note invalidates the cache", "Pass"],
+               ["I3", "test_status_changes_and_revision_schedule", "Mark understood on 1 Dec -> revision due 2 Dec -> on 2 Dec the topic shows needs revision with the reason", "Pass"],
+               ["I4", "test_resources_generated_cached_and_mcq_answers_hidden", "Six resources -> MCQ answer key not sent -> correct submission scores 100 % -> wrong one moves the topic to needs revision", "Pass"],
+               ["I5", "test_retrieval_prioritises_current_topic, test_retrieval_widens_only_when_subject_has_nothing", "Same text in two topics: the current topic's copy ranks first; another subject is searched only when the subject has nothing", "Pass"],
+               ["I6", "test_timetable_parse_review_and_import", "Parse -> student renames a subject -> import -> subject code kept, 3 slots linked to it, re-import replaces instead of duplicating", "Pass"],
+               ["I7", "test_dashboard_and_progress_reflect_real_activity", "13 topics, 0 % -> one understood -> 8 % on the dashboard and in the progress tree; 30 days of activity, 0 minutes", "Pass"],
+               ["I8", "test_complete_skip_reschedule_and_regenerate_adapts", "Done, skipped and moved tasks; re-plan keeps history and does not plan the moved topic twice; week view counts", "Pass"]],
+              widths=[0.4, 2.3, 3.2, 0.5], align=["c", "l", "l", "c"], size=8.5)]
 
+    # 7.4 functional
     b += [H2("7.4 Functional testing"),
-          P("Functional tests express the requirements as observable behaviour of the running API. Several apply to the three user stories that matter most: upload and analyse, ask with a cited answer, and practise with a roadmap."),
-          TAB("Functional test cases", ["ID", "Requirement", "Test function", "Result"],
-              [["F1", "Only PDF, DOCX and TXT files are accepted", "test_upload_rejects_unsupported_type", "Pass"],
-               ["F2", "Files above 16 MB are refused", "test_upload_rejects_files_over_16_mb (an 18 MB body gives 413)", "Pass"],
-               ["F3", "A document with no extractable text is accepted with a warning and no chunks", "test_upload_empty_text_gives_warning", "Pass"],
-               ["F5", "A question must contain text", "test_ask_requires_text", "Pass"],
-               ["F7", "A quiz cannot be submitted twice or without being generated", "test_quiz_cannot_be_submitted_twice, test_quiz_submit_without_active_quiz_conflicts (409)", "Pass"],
-               ["F8", "A document with too little text cannot produce a quiz", "test_quiz_on_tiny_document_is_refused (422)", "Pass"],
-               ["F10", "A new user sees a zero dashboard", "test_dashboard_for_new_user_is_zero", "Pass"]],
-              widths=[0.4, 2.8, 2.9, 0.6], align=["c", "l", "l", "c"], size=9)]
+          P("Functional tests follow the student workflow screen by screen and check each requirement of the change request against the API."),
+          TAB("Functional test cases", ["ID", "Requirement", "Test", "Result"],
+              [["F1", "Timetable upload with review and manual edits", "test_timetable_parse_review_and_import, test_timetable_manual_entries", "Pass"],
+               ["F2", "Semesters: create, set current, archive, delete; exam dates", "test_semester_crud_current_and_archive, test_exams_belong_to_semester_subjects", "Pass"],
+               ["F3", "Subjects with code, credits, faculty, exam date; unique names", "test_subject_crud_and_duplicate_names", "Pass"],
+               ["F4", "Syllabus -> editable units, topics, subtopics; paste text; append or replace", "test_syllabus_generates_editable_structure, test_syllabus_text_paste_and_append_mode", "Pass"],
+               ["F5", "Add, rename, delete, reorder and move units and topics; subtopics", "test_unit_and_topic_editing_and_reordering, test_unit_detail_has_navigation", "Pass"],
+               ["F6", "Materials at subject, unit and topic level; several files; DOCX/PDF; rename, move, replace, reprocess, delete", "test_multiple_files_and_listing_by_scope, test_docx_and_pdf_materials, test_rename_move_replace_reprocess_delete", "Pass"],
+               ["F7", "Topic page with context, objectives, navigation; lessons at six levels", "test_topic_detail_context_and_navigation, test_lesson_levels_are_grounded_and_cached", "Pass"],
+               ["F8", "Mark understood / confusing; save explanations", "test_status_changes_and_revision_schedule, test_saved_explanations", "Pass"],
+               ["F9", "Context-aware tutor without restating the topic; separate threads per context", "test_tutor_uses_topic_context_without_restating_it", "Pass"],
+               ["F10", "Progress states without false mastery", "test_opening_never_marks_understood", "Pass"],
+               ["F11", "Daily plan within availability, prioritised, with reasons", "test_plan_needs_setup_then_fits_budget_with_reasons, test_plan_priorities_follow_signals, test_exam_urgency_boosts_subject", "Pass"],
+               ["F12", "Revision schedule with configurable intervals", "test_spaced_revision_ladder, test_custom_revision_intervals", "Pass"],
+               ["F13", "Study preferences validated", "test_preferences_validation", "Pass"],
+               ["F14", "First-run setup guidance", "test_setup_status_progresses, test_dashboard_without_semester", "Pass"]],
+              widths=[0.4, 2.4, 3.2, 0.5], align=["c", "l", "l", "c"], size=8.5)]
 
-    b += [H2("7.5 Validation and edge cases"),
-          P("The roadmap rule is the only piece of adaptive logic and was tested at its boundaries. `test_roadmap_priority_thresholds` is parametrised with ten combinations and passes for all of them: 0/1, 1/3 and 49/100 give High; 1/2, 2/4, 7/9 and 79/100 give Medium; 4/5, 80/100 and 5/5 give Low. "
-            "`test_roadmap_is_sorted_high_first_then_by_accuracy` checks the order of the list."),
-          P("Edge cases outside the unit tests were measured on the corpus and are reported in Chapter 8: heading styles that are not recognised, off-topic questions that still receive an answer, and quiz questions that repeat their own answer. They are not defects of the code against its specification; "
-            "they are cases where the behaviour falls short of what the objectives ask for.")]
+    # 7.5 security
+    b += [H2("7.5 Security testing"),
+          TAB("Security test cases", ["ID", "Threat", "Expected behaviour", "Result"],
+              [["S1", "Weak passwords, bad usernames", "Rejected with 400: under 8 characters, no digit, no letter; username not 3-32 of letters, digits, _ . -", "Pass"],
+               ["S2", "Password guessing", "After 8 failures for a username and address in 10 minutes, login returns 429 even with the right password", "Pass"],
+               ["S3", "Password storage", "Stored as a scrypt or pbkdf2 hash; the plain password never appears", "Pass"],
+               ["S4", "SQL injection in login", "\"' OR '1'='1' --\" fails with 401; all queries are parameterised", "Pass"],
+               ["S5", "Unauthenticated access", "11 protected routes return 401", "Pass"],
+               ["S6", "Session theft and tampering", "Cookie HttpOnly and SameSite=Lax; a forged cookie is ignored", "Pass"],
+               ["S7", "Cross-origin and clickjacking", "CORS answers only the front-end origin; X-Content-Type-Options nosniff and X-Frame-Options DENY on every response", "Pass"],
+               ["S8", "Malicious uploads", "Rejected: .exe, double extension .txt.exe, old .doc, a \"PDF\" without the PDF signature, binary data named .txt, empty file, file over 20 MB, upload without academic context", "Pass"],
+               ["S9", "Path traversal", "\"../../evil.txt\" is stored inside the user's folder under a random prefix", "Pass"],
+               ["S10", "Name collision", "Two uploads with the same name are two files; deleting one leaves the other (a v1 defect, fixed)", "Pass"],
+               ["S11", "Reading other students' data", "21 requests by user B on user A's semester, subject, unit, topic, lesson, resources, status, material, file, exam, timetable entry, saved note, task, tutor and revision all return 404; B's tutor never retrieves A's notes", "Pass"]],
+              widths=[0.4, 1.6, 4.0, 0.5], align=["c", "l", "l", "c"], size=8.5),
+          P("Answering 404 rather than 403 for another user's resource is deliberate: it does not reveal that the resource exists. The downloaded file is served with a sandboxing Content-Security-Policy so that an uploaded "
+            "document cannot run script in the application's origin. Not covered: HTTPS (the cookie is marked Secure only when `COOKIE_SECURE=1`), CSRF tokens (SameSite=Lax mitigates the common cases), and the "
+            "login throttle and index cache are kept per process, so a multi-process deployment would need a shared store.")]
 
-    b += [H2("7.6 Security testing"),
-          P(f"The {tf['test_security.py']} tests of `tests/test_security.py`, together with the nine parametrised authentication checks of `test_api.py`, were written from a list of ordinary web risks."),
-          TAB("Security test cases", ["ID", "Risk", "Test function", "Observed behaviour"],
-              [["S1", "Unauthenticated access", "test_protected_routes_need_login (9 routes)", "401 on every protected route"],
-               ["S2", "Password disclosure", "test_passwords_are_stored_hashed", "Stored value is a scrypt or pbkdf2 hash that does not contain the password"],
-               ["S3", "SQL injection", "test_sql_injection_in_login_and_register_is_inert, test_sql_injection_in_question_is_stored_literally", "Login with `' OR '1'='1' --` fails; the string is stored as text; tables remain"],
-               ["S4", "Path traversal", "test_path_traversal_in_filename_stays_inside_user_folder, test_filename_with_only_dots_is_rejected", "`../../evil.txt` becomes `evil.txt` inside the user's folder; `..` is rejected"],
-               ["S6", "Session cookie", "test_session_cookie_flags", "HttpOnly and SameSite Lax present; Secure absent (recorded limitation)"],
-               ["S8", "Cross-site scripting", "test_script_in_subject_is_returned_as_plain_json_text", "A script tag in a subject is stored verbatim and returned as JSON, so React escapes it"],
-               ["S10", "Access to other users' data", "test_users_cannot_see_or_delete_each_others_documents", "Another user's documents are not listed, deletion and quiz return 404, and the search finds no source"],
-               ["S11", "File-name collision", "test_known_limitation_same_filename_shares_one_file_on_disk", "Two uploads of one name share a path; deleting one removes the file of the other (documented)"]],
-              widths=[0.4, 1.4, 2.7, 2.1], align=["c", "l", "l", "l"], size=8.5),
-          P("These tests establish that the common attacks do not succeed. They do not amount to a penetration test: rate limiting, CSRF protection, TLS and secret management are absent from the design and were not tested, and no external scanner was used.")]
+    # 7.6 validation / edge cases
+    b += [H2("7.6 Validation and edge cases"),
+          B("**Dates and times.** A semester ending before it starts, a class ending before it starts, a date written as 20-12-2026 and an impossible date are rejected with a readable message (e.g. \"The semester end date must be after its start date.\").",
+            "**Structure.** A subtopic of a subtopic, a reorder list containing another unit's topics, and moving a topic to another subject's unit are refused with 422.",
+            "**Empty states.** A topic without notes gets an honest lesson (\"No study material is linked to this topic yet ...\") and resources with a notice instead of invented content; a day with 0 study minutes gets no tasks and says why.",
+            "**Scans.** A PDF page without a text layer that OCR cannot read ends in status needs_ocr with advice, never in an endless spinner; documents left processing by a restart are marked failed with a Reprocess hint.",
+            "**Sessions.** A client claiming 5,000 seconds of study for a session that lasted a moment is capped at the wall-clock time (<= 5 s in the test).",
+            "**Duplicates.** A subject name differing only in case, the same topic planned twice on one day and a re-imported timetable are handled without duplicates.",
+            "**Unknown values.** An unknown lesson level, status, rating or activity kind returns 422.")]
 
-    b += [H2("7.7 End-to-end smoke test and browser run"),
-          P(f"`scripts/smoke_test.py` drives a running backend with the standard library and checks {F.SMOKE_TOTAL} points in order, from health and anonymous rejection through registration, login, upload, question, quiz, roadmap and dashboard to deletion and logout; all {F.SMOKE_TOTAL} pass against the scratch backend used for the measurements."),
-          P("`npm run build` runs the TypeScript compiler and the production bundler without errors. `scripts/capture_screens.py --rich --responsive` then drives the real interface in Chrome through Playwright (five uploads, four questions, eight quizzes, every page in light and dark themes at 1440, 768 and 360 pixels) "
-            "and records console errors, page errors, failed requests and horizontal overflow; the final run reported none. This checks stability and layout, not usability.")]
+    # 7.7 defects
+    b += [H2("7.7 Defects found by testing and fixed"),
+          TAB("Defects found during testing", ["Found by", "Defect", "Fix"],
+              [["Timetable test", "\"(R-204)\" was read as room \"204\": the optional \"R\" was consumed by the prefix pattern", "Room pattern rewritten to keep letter prefixes"],
+               ["Lesson grounding measurement", "A heading line was glued onto the next sentence, and the chunk overlap cut sentences into fragments", "Chunker splits on line breaks, keeps them in the chunk text and overlaps by whole sentences"],
+               ["Off-topic measurement", "Appending the topic title to every tutor question made any question look relevant on a topic page (0 of 12 refused)", "Relevance judged on the question alone; scope still ranks the topic's notes first"],
+               ["Tutor test", "A strict threshold refused a genuine short follow-up (\"how many levels are there?\")", "Lower threshold (0.05) for the current topic's own notes"],
+               ["Off-topic measurement", "Weak matches in other subjects were used when the subject had nothing", "Widened answers need cosine >= 0.15"],
+               ["Screenshot review", "A plan reason repeated the practice score and showed raw ISO dates", "Reasons de-duplicated; dates shown as \"29 Nov\""]],
+              widths=[1.4, 2.8, 2.4], align=["l", "l", "l"], size=8.5)]
 
+    # 7.8 performance
     b += [H2("7.8 Performance testing"),
-          P(f"Latency was measured against a running backend on 127.0.0.1 (the host name `localhost` added about two seconds per call on this machine through an IPv6 fallback) with one user whose six corpus files ({F.API['total_chunks_indexed']} chunks) were indexed. Each endpoint was called "
-            f"{F.API['runs_per_endpoint']} times. The table gives the second of two runs; the first run agreed on every median."),
-          TAB("HTTP response time (milliseconds)", ["Endpoint", "Calls", "Median", "95th percentile", "Maximum"],
-              [_api_row("GET /api/health", "health"), _api_row("POST /api/auth/login (password hashing)", "login"), _api_row("GET /api/dashboard", "dashboard"),
-               _api_row("GET /api/documents", "documents_list"), _api_row("GET /api/ask/history", "history"), _api_row("GET /api/roadmap", "roadmap"),
-               _api_row("POST /api/ask", "ask"), _api_row("POST /api/quiz/generate", "quiz_generate"), _api_row("POST /api/quiz/submit", "quiz_submit")],
-              widths=[2.8, 0.6, 0.8, 1.2, 1.0], align=["l", "c", "r", "r", "r"], size=9.5),
-          P(f"Most endpoints answer within a few milliseconds and a question within about {A['ask']['median_ms']:.0f} ms. Login takes about {A['login']['median_ms']:.0f} ms because the password hash is computed on purpose. "
-            f"Quiz submission has a normal median of {A['quiz_submit']['median_ms']:.1f} ms but a 95th percentile of {A['quiz_submit']['p95_ms']:,.0f} ms: one or two of the {A['runs_per_endpoint']} calls in each run took one to two seconds. "
-            "The call writes five rows and commits to SQLite; slow commits are the likely explanation, but the cause was not isolated and the outliers are reported as measured."),
-          P(f"Uploading is the slow path because each upload re-indexes all of the user's chunks: one file of 88 to 110 kB took between {min(up):.0f} and {max(up):.0f} ms in the tabulated run and {min(up1):.0f} to {max(up1):.0f} ms in the earlier run, and deleting a document with re-indexing took {A['delete']:.0f} and {A1['delete']:.0f} ms. "
-            "The spread comes from load of other jobs on the shared machine, so these figures are an order of magnitude only."),
-          TAB("Retrieval time against index size (in-process, 72 queries)", ["Chunks in index", "Words", "Index build (ms)", "Retrieve, median / p95 (ms)", "Retrieve + extractive answer, median / p95 (ms)"],
-              [[f"{s['chunks']:,}", f"{s['words']:,}", f"{s['index_build_ms']:.0f}", f"{s['retrieve_ms_median']:.1f} / {s['retrieve_ms_p95']:.1f}", f"{s['answer_ms_median']:.1f} / {s['answer_ms_p95']:.1f}"] for s in F.SCALE],
-              widths=[1.1, 1.0, 1.1, 1.6, 1.8], align=["r", "r", "r", "c", "c"], size=9.5),
-          P("Retrieval time grows roughly in proportion to the number of chunks, because the query is compared with every chunk; one student's notes are served in tens of milliseconds. The dense reference needed "
-            f"{F.DENSE['embed_chunks_s']:.0f} seconds to embed the {F.CORPUS['chunks']} chunks and {F.DENSE['embed_query_ms_each']:.1f} ms per query on the same CPU, which is why it is kept outside the product."),
-          FIG(F.fig("fig_api_latency.png"), "Median and 95th-percentile response time of the API endpoints (logarithmic scale).", 4.8)]
+          P(f"On a populated account ({F.INGEST['chunks']} chunks, 30 calls per endpoint) the main screens answer in under 15 ms at the median and the tutor in "
+            f"{F.LAT2['POST /api/tutor/ask (topic)']['median']:.1f} ms (Section 8.9); load was not tested.")]
 
-    b += [H2("7.9 Behaviours observed rather than asserted"),
-          P("The following findings come from the experiments of Chapter 8 and from the characterisation tests. None is a failed test; each is a gap between behaviour and objective, repeated in the limitations of Chapter 9."),
-          B(f"**Off-topic questions are answered.** {F.ABS['off_topic_answered_by_shipped']} of {F.ABS['n_off_topic']} questions unrelated to the notes still received an extractive answer, because the engine refuses only when no query term overlaps any chunk. The 'strictly from the uploaded material' objective is satisfied for what is returned (every answer word comes from the chunks) but not for whether it should be returned.",
-            f"**Heading styles.** `UNIT-I`, `Unit I:`, `Module 1:` and `1. Title` yield no hints ({F.DOCAN['heading_formats']['UNIT-I Title']['units_found']} of {F.DOCAN['heading_formats']['UNIT-I Title']['of']} units), so a syllabus in those styles gets keyword topics only.",
-            f"**Quiz quality.** Every generated question is structurally valid, but in {F.pct(F.QUIZ['answer_repeated_in_stem_rate'])} of 900 the answer term still appears in the question and in {F.pct(F.QUIZ['ambiguous_rate'])} another option appears there too; a manual review of 30 questions rated {F.AUDIT['summary']['acceptable']} acceptable, {F.AUDIT['summary']['ambiguous']} ambiguous and {F.AUDIT['summary']['poor']} poor.",
-            "**Process-local state.** The index cache and the active-quiz dictionary live in one Python process; two server workers would not share them, and a restart discards an open quiz. This was not tested because it needs a multi-process deployment.",
-            "**Roadmap topics.** Topics are single TF-IDF keywords, so some are generic words, and a keyword shared by two subjects merges their results.")]
+    # 7.9 UAT
+    b += [H2("7.9 User acceptance testing"),
+          P("No user acceptance test with students was carried out, and none is claimed. A scripted walk-through of the whole workflow across all 30 screens confirms that every screen "
+            "works end to end with real data (Chapter 8); whether students find the lessons useful is future work.")]
 
-    b += [H2("7.10 User acceptance"),
-          P("**No user study was carried out.** No student other than the project team used the system, so no satisfaction, usability or learning-gain result exists and none is claimed. What was done is a scripted acceptance walk-through against the six objectives of the project, executed by `capture_screens.py` with real uploads in the real interface. "
-            "The script plays a student who answers a chosen number of quiz questions correctly by selecting the option that restores the sentence from the notes and a wrong option for the rest. The resulting accuracies (Data Structures 85 percent, Algorithms 80, Operating Systems 60, Database Systems 30) are therefore simulated and demonstrate the roadmap logic, not the learning of a real student."),
-          TAB("Acceptance walk-through against the objectives", ["No.", "Objective", "Evidence in the walk-through", "Verdict"],
-              [["1", "Ingest syllabi, notes and question banks and extract subjects, units and topics", "Five documents uploaded; topics shown as chips (12 per file); heading hints found for `Subject:` and `Unit n:` layouts only", "Partly met"],
-               ["2", "Store content so that it can be searched semantically", "Content stored as chunks and searched by TF-IDF; no embeddings in the product", "Not met"],
-               ["3", "Answer strictly from the material and cite the source", "Answers made of the student's own sentences, with file, passage number and match score; off-topic questions are not refused", "Mostly met"],
-               ["4", "Compress retrieved context within the model's limit", "Extractive sentence selection shortens the context; not learned and not question-aware", "Partly met"],
-               ["5", "Generate personalised roadmaps and revision schedules", "Roadmap ranks topics by quiz accuracy; no schedule", "Partly met"],
-               ["6", "Show coverage, study velocity and engagement on a dashboard", "Counts of documents, questions and quiz attempts and a subject accuracy chart; no coverage or velocity", "Partly met"]],
-              widths=[0.4, 2.2, 3.1, 0.9], align=["c", "l", "l", "c"], size=9)]
-
-    b += [H2("7.11 The limits of the testing done"),
-          B("**No user study and no real student documents.** The corpus is Wikipedia text; real notes, scanned syllabi and tables inside documents were not measured.",
-            "**Scanned PDFs.** A PDF without a text layer is handled gracefully (empty text, warning), but optical character recognition is outside the system and was not tried.",
-            "**LLM mode.** No API key was available, so the optional Claude branch was tested only with the call mocked. Its answer quality, cost and latency are unknown.",
-            "**Scale and concurrency.** All timings are for one user on one machine that was shared with other jobs. Concurrent users, long-running sessions and multi-process deployment were not tested.",
-            f"**Statistical power.** The retrieval measurements use {F.CORPUS['questions']} questions; the 95 percent bootstrap interval for the shipped retriever's Hit@4 is {F.RET_CI['hit4'][0]:.3f} to {F.RET_CI['hit4'][1]:.3f}, so differences of a few points between retrievers are within noise.",
-            "**Accessibility and cross-browser.** Only Chrome was driven; no screen-reader or colour-contrast audit was done.")]
+    # 7.10 limits
+    b += [H2("7.10 Limits of the testing"),
+          N("The language-model mode was not tested against the real service (no API key).",
+            "Parsers were tested on generated or team-written files, not on real college timetables, university syllabi or handwritten notes.",
+            "Not done: concurrency and load (cache and throttle are per process), accessibility audit, browsers other than Chromium, line coverage, user study.")]
     return b

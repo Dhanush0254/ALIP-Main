@@ -1,4 +1,4 @@
-"""16.Final_PPT.pptx: 28 slides. Built from D:\\Templates\\Final_PPT.pptx (banner, rule, title and footer chrome inherited).
+"""16.Final_PPT.pptx: 28 slides. Built from E:\\TKR Projects\\abstracts\\Templates\\Final_PPT.pptx (banner, rule, title and footer chrome inherited).
 
 All numbers come from scripts/docs/facts.py (experiments/*.json). References use the fixed numbering [1]-[22] of the report.
 """
@@ -6,7 +6,7 @@ All numbers come from scripts/docs/facts.py (experiments/*.json). References use
 import os
 import re
 import zipfile
-from collections import Counter
+
 
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
@@ -14,7 +14,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from . import facts as F
 from . import pptkit as K
 
-TEMPLATE = r"D:\abstracts\Templates\Final_PPT.pptx"
+TEMPLATE = r"E:\TKR Projects\abstracts\Templates\Final_PPT.pptx"
 FONT = "Calibri"
 TOP_BANNER, TOP_RULE, TOP_TITLE, TOP_FOOT = 73152, 979985, 1098857, 6446520
 
@@ -110,12 +110,12 @@ def build(out_path):
     cp.author = f"Batch {F.BATCH_NO}, Dept. of CSE"
     cp.comments = ""
     cp.subject = F.PRODUCT
-    cp.keywords = "adaptive learning, retrieval-augmented generation, learning analytics, TF-IDF"
+    cp.keywords = "adaptive learning, semester planning, retrieval-augmented learning, learning analytics, spaced revision"
     cp.last_modified_by = ""
     notes = {}
-    RET, CMP, ABS, DA, QZ = F.RET, F.CMP, F.ABS, F.DOCAN, F.QUIZ
-    sh_ = F.SHIPPED
-    h = lambda name, k: F.hit(name, k)
+    SR, TU, LE, PL, TT, SY, LAT, CMP = F.SRET, F.TUTOR, F.LESSON, F.PLAN, F.TT, F.SYL, F.LAT2, F.CMP
+    chk = PL["checks"]
+    h = lambda name, k: F.hit(name, k)  # noqa: E731
 
     for sl in S:
         for sh in sl.shapes:
@@ -128,7 +128,7 @@ def build(out_path):
         if sh.name == "Text 1":
             K.replace_text(sh, F.TITLE, 24)
         elif sh.name == "Text 2":
-            K.replace_text(sh, f"Final Review  ·  {F.PRODUCT}")
+            K.replace_text(sh, f"Final Review  ·  {F.PRODUCT} (ALIP)")
         elif sh.name == "Text 3":
             K.replace_text(sh, f"Team Details : Batch {F.BATCH_NO}")
         elif sh.name == "Text 4":
@@ -137,14 +137,14 @@ def build(out_path):
             K.replace_text(sh, f"Under the Esteemed Guidance of\n{F.GUIDE}\n{F.GUIDE_DESIGNATION}, Department of CSE")
         elif sh.name == "Text 6":
             K.replace_text(sh, f"DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING  ·  {F.COLLEGE_SHORT}  ·  Academic Year {F.YEAR}")
-    notes[1] = "Introduce the team and the project: a platform that analyses a student's own study documents, answers questions from them with sources, and adapts a study roadmap to quiz results."
+    notes[1] = "Introduce the team and ALIP: a platform that turns a student's timetable, syllabus and notes into a structured semester, teaches each topic from the student's own notes and plans every day."
 
     # ---- 2 table of contents
     s = S[1]
     set_title(s, "Table of Contents")
     for sh in s.shapes:
         if sh.name == "Text 4":
-            K.replace_text(sh, "Abstract\nBase Paper & Literature Survey\nResearch Gap, Problem Statement & Objectives\nProposed System & Architecture\nMethodology, Dataset & Parameters\nDecision Workflow, Interaction & Database\nImplementation Highlights\nResults, Question Types & Parameter Analysis\nPerformance & Testing\nComparison with the Base Paper\nOutput Screens\nConclusion, Future Scope & References", 17)
+            K.replace_text(sh, "Abstract\nBase Paper & Literature Survey\nResearch Gap, Problem Statement & Objectives\nProposed System & Architecture\nMethodology, Data & Parameters\nDecision Workflow, Interaction & Database\nImplementation Highlights\nResults: Parsers, Retrieval & Tutor\nParameter Analysis, Performance & Testing\nComparison with the Base Paper\nOutput Screens\nConclusion, Future Scope & References", 17)
     notes[2] = "The agenda follows the report: problem, design, method, measured results, comparison, screens, conclusion."
 
     # ---- 3 abstract
@@ -152,27 +152,26 @@ def build(out_path):
     set_title(s, "Abstract")
     wipe(s)
     ftext(s, 0.55, 1.9, 12.2, 4.9, [
-        ("Students keep syllabi, notes and question banks in scattered files; portals store them but do not read them, and general chatbots answer from the internet, not from the student's own curriculum.", {"bullet": True, "space_after": 9}),
-        ("The Adaptive Learning Intelligence Platform ingests PDF, DOCX and TXT material, detects subjects, units and topics, answers questions from the uploaded text with cited source passages (TF-IDF retrieval, extractive answer, optional Claude), generates fill-in-the-blank quizzes and ranks topics by quiz accuracy in a study roadmap.", {"bullet": True, "space_after": 9}),
-        (f"Measured on a {F.CORPUS['chunks']}-chunk, six-subject notes corpus with {F.CORPUS['questions']} questions: the shipped retriever finds the evidence in the top 4 chunks for **{F.pct(h(sh_, 4), 1)}** of questions (Hit@4); BM25 + dense retrieval reaches {F.pct(h('hybrid_bm25_dense', 4), 1)}. Sentence selection removes {CMP['4']['token_reduction_pct']:.1f}% of the words but lowers answer-key recall from {CMP['4']['key_in_ctx']:.3f} to {CMP['4']['key_in_ans']:.3f}.", {"bullet": True, "space_after": 9}),
-        (f"{F.TESTS['tests']} automated tests pass; an ask request takes {F.API['ask']['median_ms']:.0f} ms (median) on the local machine.", {"bullet": True, "space_after": 9}),
-        ("Gaps stated plainly: no learned embeddings, no SAC-RAG question-type routing or LLM compression, no relevance threshold, Claude mode not measured.", {"bullet": True}),
-    ], size=17)
-    notes[3] = "Read the first two bullets, then the headline numbers with their protocol, then the honest gaps."
+        ("A B.Tech student's semester is scattered across a timetable, syllabi, notes and exam dates; portals store the files without understanding them, chatbots answer from the internet, and nothing tells the student what to study today.", {"bullet": True, "space_after": 9}),
+        ("ALIP reads the timetable and syllabi into an editable semester -> subject -> unit -> topic structure, attaches the student's notes (PDF, Word, text, scans via OCR) to each topic, builds lessons and a context-aware tutor from those notes with sources shown, tracks five topic states, schedules spaced revision and plans each day within the student's available time.", {"bullet": True, "space_after": 9}),
+        (f"Measured offline: syllabus parser {SY['units_gold']}/{SY['units_gold']} units and item F1 **{SY['items_micro']['f1']:.3f}** on 8 labelled syllabi; timetable parser **{TT['correct']}/{TT['gold_entries']}** slots on 6 generated timetables; subject-scoped retrieval Hit@4 **{SR['subject']['hit4']:.3f}** on 72 questions; {F.pct(LE['grounding_fidelity'])} of lesson sentences copied from the notes; off-topic questions refused {TU['off_topic_refused']}/{TU['off_topic_questions']} (version 1: 3/12).", {"bullet": True, "space_after": 9}),
+        (f"{F.TESTS['tests']} automated tests pass. Gaps stated plainly: no semantic embeddings, no LLM compression, LLM mode and real student files not measured.", {"bullet": True}),
+    ], size=16)
+    notes[3] = "Problem, system, headline numbers with their protocol, then the honest gaps."
 
     # ---- 4 base paper
     s = S[3]
     set_title(s, "Base Paper")
     wipe(s)
     ftext(s, 0.55, 1.85, 12.2, 0.75, REF_SHORT[1] + " [1]", size=12, color=K.FNAVY)
-    rows = [["Aspect", "SAC-RAG [1] (base paper)", "This project"],
-            ["Problem", "Standard RAG uses one retrieval strategy for all questions and feeds redundant chunks to the generator (high token cost) [1]", "Students cannot search or be tutored from their own notes; answers must come from the uploaded files"],
-            ["Method", "LLM classifies the question (fact / definition / reasoning), type-specific retrieval (BM25 + dense + rerank, dense only, or sub-question decomposition), LLM context compression, generation", "TF-IDF retrieval over the user's chunks, top 4; extractive sentence selection; optional Claude generation; quiz and roadmap layers"],
-            ["Evaluation", "HotpotQA, 2WikiMultiHopQA, MuSiQue, 1,000 questions each; EM, F1, Recall@10, tokens; gpt-5-mini", f"{F.CORPUS['questions']} questions over {F.CORPUS['chunks']} chunks; Hit@k, MRR, answer-key recall, words"],
-            ["Headline result", "Tokens reduced 38-58% for a 1-2 point EM drop; HotpotQA Recall@10 0.787 to 0.880 with adaptive retrieval", f"Words reduced {CMP['4']['token_reduction_pct']:.1f}%; Hit@4 {h(sh_, 4):.3f} (shipped), {h('hybrid_bm25_dense', 4):.3f} (BM25 + dense)"],
-            ["Adopted / not adopted", "Idea of retrieve, compress, then answer; question types used only to analyse results", "Question-type routing, LLM compression and reranking are not implemented"]]
-    ftable(s, 0.55, 2.65, [1.7, 5.4, 5.1], rows, size=11.5, row_h=0.72)
-    notes[4] = "The base paper is SAC-RAG. We adopt its pipeline idea (retrieve, compress, answer) and its question taxonomy for analysis; the adaptive routing and LLM compression are not implemented, which the report states."
+    rows = [["Aspect", "SAC-RAG [1] (base paper)", "ALIP (this project)"],
+            ["Problem", "One retrieval strategy for all questions and redundant chunks fed to the generator (high token cost)", "A student's semester material is unstructured; learning and planning are not grounded in it"],
+            ["Method", "LLM classifies the question (fact / definition / reasoning); type-specific retrieval (BM25 + dense + rerank, dense, decomposition); LLM compression; generation", "Parsers build the semester structure; TF-IDF retrieval adapted by academic scope (topic, unit, subject); extractive lessons and tutor; optional Claude; planner and spaced revision"],
+            ["Evaluation", "HotpotQA, 2WikiMultiHopQA, MuSiQue, 1,000 questions each; EM, F1, Recall@10, tokens; gpt-5-mini", f"8 syllabi, 6 timetables, 72 questions over {F.INGEST['chunks']} chunks; parser F1, Hit@k, refusals, grounding"],
+            ["Headline", "Tokens -38 to -58% for -1 to -2 EM points; HotpotQA Recall@10 0.787 -> 0.880", f"Hit@4 {SR['semester']['hit4']:.3f} -> {SR['subject']['hit4']:.3f} with subject scope; grounding {F.pct(LE['grounding_fidelity'])}"],
+            ["Adopted / not adopted", "Adapt retrieval to context; compact grounded context", "Question-type routing, dense retrieval, reranking and LLM compression not implemented"]]
+    ftable(s, 0.55, 2.65, [1.7, 5.3, 5.2], rows, size=11.5, row_h=0.72)
+    notes[4] = "SAC-RAG adapts retrieval to the question type; ALIP adapts it to where the student is in the syllabus. The LLM stages are not implemented, which the report states."
 
     # ---- 5 literature survey
     s = S[4]
@@ -180,59 +179,61 @@ def build(out_path):
     wipe(s)
     rows = [["Author / Year", "Methodology", "Data / Setting", "Key Results", "Limitations"],
             ["Zhang et al. 2026 [1]", "SAC-RAG: question-type-adaptive retrieval + LLM compression", "HotpotQA, 2Wiki, MuSiQue", "-38 to -58% tokens for 1-2 pt EM; question classifier 92.0% accurate", "Extra LLM calls: about 27.8 s vs 9.6 s per question"],
-            ["Li et al. 2025 [2] TutorLLM", "Knowledge tracing (MLFBK) + RAG + scraper with an LLM for personalised recommendations", "Learner interaction data, user study", "+10% user satisfaction, +5% quiz scores vs general LLMs", "Needs interaction logs; not grounded on a student's own files"],
-            ["Vatankhah Barenji et al. 2026 [3]", "Agentic assessment RAG over rubrics, exemplar essays and feedback", "701 student essays", "94-99% agreement with human evaluators", "Grading focus; originality and dialogue limits noted"],
+            ["Li et al. 2025 [2] TutorLLM", "Knowledge tracing + RAG + scraper with an LLM for personalised recommendations", "Learner interaction data, user study", "+10% user satisfaction, +5% quiz scores vs general LLMs", "Needs interaction logs; not grounded on a student's own files"],
+            ["Vatankhah Barenji et al. 2026 [3]", "Agentic assessment RAG over rubrics, exemplar essays and feedback", "701 student essays", "94-99% agreement with human evaluators", "Grading focus"],
             ["Jeong et al. 2024 [11] Adaptive-RAG", "Routes questions by complexity: no, single or multi-step retrieval", "Open-domain QA", "Better accuracy-cost balance (as cited in [1])", "No context compression [1]"],
-            ["Jiang et al. 2023 [10] LLMLingua", "Small-model prompt compression of retrieved context", "Long-prompt benchmarks", "Fewer tokens at fixed task quality (as cited in [1])", "Fixed retrieval pipeline [1]"]]
+            ["Corbett & Anderson 1994 [17]", "Knowledge tracing of procedural skills", "Tutoring systems", "Foundational model of mastery estimation", "Needs many practice observations"]]
     ftable(s, 0.55, 1.85, [2.1, 3.2, 2.0, 2.8, 2.1], rows, size=11, row_h=0.74)
-    ftext(s, 0.55, 6.55, 12.2, 0.4, "Rows 4-5 are described as reported in [1]; their own result tables were not re-read. Lost in the middle [12] motivates compression. Four further batch-survey titles could not be verified and are listed as unverified in the report.", size=10.5, color=K.FNAVY, italic=True)
-    notes[5] = "Representative work. Only facts read from the PDFs we hold are stated; entries 4 to 6 are described as the base paper cites them."
+    ftext(s, 0.55, 6.55, 12.2, 0.4, "Row 4 is described as reported in [1]. Four further batch-survey titles (spaced repetition RAG, vision-language teaching platform, financial education RAG, Lean resources) are listed in the report without quoted results.", size=10.5, color=K.FNAVY, italic=True)
+    notes[5] = "Representative work. Only facts read from the PDFs we hold are stated."
 
     # ---- 6 research gap
     s = S[5]
     set_title(s, "Research Gap")
     wipe(s)
     ftext(s, 0.55, 1.95, 12.2, 4.8, [
-        ("**Own curriculum:** RAG work targets general question answering and context compression; none of the surveyed systems combines document ingestion, syllabus-grounded tutoring and progress analytics for a student's own files [1]-[3].", {"bullet": True, "space_after": 12}),
-        ("**Structure:** documents are stored but their subjects, units and topics are not extracted.", {"bullet": True, "space_after": 12}),
-        ("**Adaptation:** recommendations ignore the individual learner's measured performance.", {"bullet": True, "space_after": 12}),
-        ("**Grounding:** chatbots answer from public data and do not show which passage supports an answer.", {"bullet": True, "space_after": 12}),
-        ("**Evidence:** educational RAG systems are rarely measured for retrieval accuracy, abstention and compression loss on notes; we measure them.", {"bullet": True}),
-    ], size=19)
-    notes[6] = "The batch gap is the first bullet. The last bullet is what this report adds: measurement."
+        ("**Own curriculum:** RAG work targets general question answering; none of the surveyed systems combines document ingestion, syllabus-grounded tutoring and progress analytics for a student's own files [1]-[3].", {"bullet": True, "space_after": 12}),
+        ("**Structure:** timetables and syllabi are stored, not turned into a semester -> subject -> unit -> topic structure that notes attach to.", {"bullet": True, "space_after": 12}),
+        ("**Planning:** exam dates, confusion and revision are not combined into a daily plan that explains itself.", {"bullet": True, "space_after": 12}),
+        ("**Grounding:** chatbots do not show which passage of the student's notes supports an answer or say when the notes do not cover a question.", {"bullet": True, "space_after": 12}),
+        (f"**Evidence:** our own version 1 (upload and ask) found 'UNIT-I' headings 0 of 5 times and answered {F.ABS['off_topic_answered_by_shipped']} of {F.ABS['n_off_topic']} off-topic questions: the redesign starts from these measurements.", {"bullet": True}),
+    ], size=18)
+    notes[6] = "The batch gap is the first bullet; the last bullet is the evidence from our own first version."
 
     # ---- 7 problem statement
     s = S[6]
     set_title(s, "Problem Statement")
     wipe(s)
     fbox(s, 0.55, 1.95, 12.2, 2.0)
-    ftext(s, 0.85, 2.0, 11.6, 1.9, "Learning platforms store academic files but never extract the units, topics or objectives inside them; recommendations are identical for every learner; chatbots answer from public data rather than the prescribed syllabus; and students have no single view of what is studied, what remains and how well each topic is understood.", size=16, anchor="m")
-    for i, (t, b_) in enumerate([("Input", "Syllabi, notes, question banks (PDF, DOCX, TXT), questions in plain language, quiz answers"), ("Output", "Detected topics, cited answers, quizzes, a priority-ranked roadmap and a dashboard"), ("Need", "A platform that ingests the student's own documents, answers strictly from them, and adapts the plan to measured topic mastery")]):
+    ftext(s, 0.85, 2.0, 11.6, 1.9, "Learning platforms store academic files but never extract the units, topics or objectives inside them; timetables and exam dates are not connected to the material; chatbots answer from public data rather than the prescribed syllabus; and students have no single view of what is studied, what is confusing, what is due for revision and what to study today.", size=16, anchor="m")
+    for i, (t, b_) in enumerate([("Input", "Timetable, syllabi and notes (PDF, DOCX, TXT, images, scans), exam dates, study availability, questions"),
+                                 ("Output", "Semester structure, topic lessons and tutor with sources, practice, revision schedule, daily plan, progress"),
+                                 ("Need", "A platform that organises the semester from the student's own documents and plans learning from measured progress")]):
         x = 0.55 + i * 4.1
         fbox(s, x, 4.3, 3.9, 2.1, fill=K.FZEBRA)
         ftext(s, x + 0.2, 4.4, 3.5, 0.4, t, size=17, color=K.FNAVY, bold=True)
         ftext(s, x + 0.2, 4.9, 3.5, 1.4, b_, size=14)
-    notes[7] = "The statement comes from the batch problem document; input, output and need summarise it."
+    notes[7] = "The statement comes from the batch problem document, extended with the semester context of the change request."
 
     # ---- 8 objectives
     s = S[7]
     set_title(s, "Objectives")
     wipe(s)
     ftext(s, 0.55, 1.95, 12.2, 4.9, [(f"{i}.  {o}", {"space_after": 12}) for i, o in enumerate(OBJECTIVES, 1)], size=20)
-    notes[8] = "The six objectives of the batch proposal. The conclusion states for each whether it was met; objectives 2 and 4 were only partly met."
+    notes[8] = "The six objectives of the batch proposal. The conclusion states for each whether it was met."
 
     # ---- 9 proposed system
     s = S[8]
     set_title(s, "Proposed System")
     wipe(s)
-    K.flow(s, 0.55, 2.0, 12.2, 1.1, [("Upload PDF / DOCX / TXT", K.FNAVY), ("Chunks + topics", K.FBLUE), ("TF-IDF index per user", K.GREEN), ("Cited answer", K.ORANGE), ("Quiz, roadmap, dashboard", K.PURPLE)], size=14, gap=0.35, font=FONT)
+    K.flow(s, 0.55, 2.0, 12.2, 1.1, [("Timetable + semester", K.FNAVY), ("Syllabus -> units -> topics", K.FBLUE), ("Notes per topic", K.GREEN), ("Topic learning + tutor", K.ORANGE), ("Revision + daily plan", K.PURPLE)], size=14, gap=0.35, font=FONT)
     ftext(s, 0.55, 3.5, 12.2, 3.3, [
-        ("Text is extracted, cleaned and cut into 180-word chunks with 30 words of overlap; subject and unit headings and TF-IDF keywords become the topics (at most 12).", {"bullet": True, "space_after": 10}),
-        ("A question is matched to the user's chunks by cosine similarity; the top 4 passages are shown as sources and the most relevant sentences form the answer. With an API key Claude can write the answer from the same context.", {"bullet": True, "space_after": 10}),
-        ("Quizzes are fill-in-the-blank questions made from the document's key terms; each answer updates a per-topic accuracy that drives High / Medium / Low priorities.", {"bullet": True, "space_after": 10}),
-        ("A FastAPI service (14 endpoints) and a React interface sit over the original Flask project code.", {"bullet": True}),
+        ("Setup wizard: semester details, timetable upload with a review screen, subjects with codes, faculty and exam dates.", {"bullet": True, "space_after": 10}),
+        ("Syllabus import builds units, topics and subtopics for review; notes are uploaded to a subject, unit or topic and processed in the background (OCR for scans).", {"bullet": True, "space_after": 10}),
+        ("Each topic has a learning page: objectives, a lesson at six levels, practice (flashcards, quiz, short answers), saved explanations and a tutor that knows the topic.", {"bullet": True, "space_after": 10}),
+        ("Topic states, spaced revision and exam dates drive the dashboard's 'what to study today' and the planner, each task with its reason.", {"bullet": True}),
     ], size=17)
-    notes[9] = "The proposed system in one row of boxes, then four properties that matter."
+    notes[9] = "The workflow of the change request, implemented end to end."
 
     # ---- 10 architecture
     s = S[9]
@@ -240,12 +241,12 @@ def build(out_path):
     wipe(s)
     K.picture(s, F.diag("01_system_architecture.png"), 0.55, 1.85, 8.3, 5.0)
     ftext(s, 9.1, 2.0, 3.7, 4.7, [
-        ("Browser: React 19 app (port 5301); original Flask pages (5000)", {"bullet": True, "space_after": 8}),
-        ("Service: FastAPI (8301), 14 JSON endpoints, signed session cookie", {"bullet": True, "space_after": 8}),
-        ("Core: text extraction, per-user TF-IDF engine, quiz generator, roadmap rules", {"bullet": True, "space_after": 8}),
-        ("Storage: SQLite (5 tables) and the uploaded files", {"bullet": True}),
+        ("Browser: React 19 app, 17 screens, light and dark", {"bullet": True, "space_after": 8}),
+        (f"Service: FastAPI, {F.API_ENDPOINTS} endpoints in 5 routers, signed session cookie, owner checks", {"bullet": True, "space_after": 8}),
+        ("Services: parsers, extraction + OCR, scoped retrieval, lessons and tutor, planner", {"bullet": True, "space_after": 8}),
+        (f"Storage: SQLite ({F.CODE['tables']} tables) and per-user uploads; Claude optional", {"bullet": True}),
     ], size=15)
-    notes[10] = "Interfaces on the left, one shared core in the middle, storage on the right; the Anthropic API is optional."
+    notes[10] = "Interfaces on the left, routers and services in the middle, storage on the right; the Anthropic API is optional."
 
     # ---- 11 methodology
     s = S[10]
@@ -253,152 +254,155 @@ def build(out_path):
     wipe(s)
     K.picture(s, F.diag("02_high_level_workflow.png"), 0.55, 1.85, 7.7, 4.9)
     ftext(s, 8.5, 1.95, 4.3, 4.8, [
-        ("One chunking and indexing path for every upload; the index of a user is rebuilt after each upload or delete.", {"bullet": True, "space_after": 9}),
-        (f"Evaluation corpus: {len(F.CORPUS['documents'])} subject files built from 36 Wikipedia articles [18], {F.CORPUS['words']:,} words.", {"bullet": True, "space_after": 9}),
-        (f"{F.CORPUS['questions']} hand-written questions (fact, definition, reasoning [1]); a hit means a retrieved chunk contains the gold evidence sentence.", {"bullet": True, "space_after": 9}),
-        ("Reference retrievers: BM25 [6], LSA [8], dense BGE-small [9] and hybrids, measured on the same chunks.", {"bullet": True}),
-    ], size=14)
-    notes[11] = "The workflow, and the way it was measured. The reference retrievers exist only in the experiments; the product ships TF-IDF."
+        ("Parse, then let the student review: nothing extracted is saved without confirmation.", {"bullet": True, "space_after": 9}),
+        ("Retrieve inside the academic scope; boost the current topic; widen only when nothing matches, and say so.", {"bullet": True, "space_after": 9}),
+        ("Teach from the notes (extractive offline, Claude optional); label every section's origin.", {"bullet": True, "space_after": 9}),
+        ("Plan from transparent rules: confusion, due revision, unfinished topics, exam urgency, available minutes.", {"bullet": True}),
+    ], size=15)
+    notes[11] = "The workflow and the four design rules behind it."
 
     # ---- 12 dataset, parameters
     s = S[11]
-    set_title(s, "Dataset, Parameters & Model")
+    set_title(s, "Evaluation Data & Parameters")
     wipe(s)
-    ftile(s, 0.55, 1.9, 2.9, 1.1, f"{F.CORPUS['words']:,}", "words in 6 subject files", K.FBLUE, 26)
-    ftile(s, 0.55, 3.15, 2.9, 1.1, f"{F.CORPUS['chunks']}", "chunks of about 180 words", K.GREEN, 26)
+    ftile(s, 0.55, 1.9, 2.9, 1.1, f"{SY['fixtures']} / {SY['units_gold']}", "labelled syllabi / units", K.FBLUE, 26)
+    ftile(s, 0.55, 3.15, 2.9, 1.1, f"{TT['cases']} / {TT['gold_entries']}", "timetables / slots", K.GREEN, 26)
     ftile(s, 0.55, 4.4, 2.9, 1.1, f"{F.CORPUS['questions']} + {F.CORPUS['off_topic_questions']}", "in-scope + off-topic questions", K.ORANGE, 26)
-    docs = F.CORPUS["documents"]
-    K.bar_chart(s, 3.7, 1.85, 4.8, 3.3, [d["subject"].replace(" Systems", "").replace("Computer ", "") for d in docs], [("Chunks per subject", [d["chunks"] for d in docs])],
-                colors=[K.FBLUE], number_format="0", font_size=10, max_value=140)
-    rows = [["Component", "Setting"], ["Chunking", "180 words, overlap 30"], ["Retriever", "TF-IDF 1-2 grams, cosine"], ["Top k", "4 chunks (score > 0)"], ["Answer", "top 4 sentences"], ["Quiz", "5 cloze questions"], ["Roadmap", "<50 High, <80 Medium"]]
-    ftable(s, 8.7, 1.9, [1.5, 2.6], rows, size=11, row_h=0.45)
-    ftext(s, 0.55, 5.7, 12.2, 1.2, "There is no model training: the platform uses TF-IDF vectors fitted on each user's chunks [7], scikit-learn 1.5.1 [16]. Corpus: 36 English Wikipedia articles at pinned revisions (CC BY-SA 4.0) [18], 6 per subject; all 72 questions are test questions; every gold evidence sentence lies inside one chunk (72/72).", size=12, color=K.FNAVY)
-    notes[12] = "Dataset and parameters in one view. The platform has no training set; the corpus exists to measure it."
+    rows = [["Component", "Setting"], ["Chunks", "~170 words, sentence overlap"], ["Retrieval", "TF-IDF 1-2 gram, cosine"], ["Scope boost", "topic 0.6, unit 0.25"],
+            ["Tutor threshold", "0.10 (topic 0.05, other 0.15)"], ["Lesson levels", "6, cached by source hash"], ["Revision", "1, 3, 7, 14, 30 days"], ["Plan", "minutes, max tasks, 2/subject"]]
+    ftable(s, 3.7, 1.9, [2.1, 3.3], rows, size=12, row_h=0.46)
+    ftext(s, 9.4, 1.95, 3.4, 4.6, [
+        ("Notes: 36 Wikipedia articles (CC BY-SA 4.0) [18] as the notes of 36 topics in 6 subjects.", {"bullet": True, "space_after": 7}),
+        ("Questions: 24 fact, 24 definition, 24 reasoning [1]; gold evidence copied from the notes.", {"bullet": True, "space_after": 7}),
+        ("Syllabus and timetable fixtures written or generated by the team: results are an upper bound.", {"bullet": True, "space_after": 7}),
+        ("Nothing is trained; scikit-learn [16].", {"bullet": True}),
+    ], size=12)
+    ftext(s, 0.55, 5.8, 12.2, 1.0, "Thresholds were chosen on the same 72 + 12 questions they are evaluated on - a stated limitation.", size=12, color=K.FNAVY, italic=True)
+    notes[12] = "The platform has no training set; the corpus and fixtures exist to measure it."
 
     # ---- 13 decision workflow
     s = S[12]
-    set_title(s, "Decision Workflow")
+    set_title(s, "Decision Workflow: Daily Plan")
     wipe(s)
-    K.picture(s, F.diag("12_flowchart_rag.png"), 0.55, 1.8, 5.0, 5.1)
-    ftext(s, 5.9, 2.0, 6.9, 4.8, [
-        ("Empty question: rejected (HTTP 400); otherwise the user's cached index is used, or built from SQLite.", {"bullet": True, "space_after": 11}),
-        ("Retrieve: cosine similarity with every chunk; keep the top 4 with a score above 0.", {"bullet": True, "space_after": 11}),
-        ("Answer: if an API key is set, Claude answers from the chunks only; any failure falls back to the extractive answer.", {"bullet": True, "space_after": 11}),
-        ("Extractive answer: rank the sentences of the retrieved chunks against the question and join the top 4.", {"bullet": True, "space_after": 11}),
-        ("No chunk with a positive score: 'No relevant content was found'. There is no relevance threshold above zero.", {"bullet": True}),
-    ], size=16)
-    notes[13] = "The core algorithm of utils/rag_engine.py. The missing threshold is analysed on slide 19."
+    K.picture(s, F.diag("13_flowchart_daily_plan.png"), 0.55, 1.8, 5.6, 5.1)
+    ftext(s, 6.4, 2.0, 6.4, 4.8, [
+        ("Due revisions first become 'needs revision' with their reason.", {"bullet": True, "space_after": 10}),
+        ("Score each topic: confused 3.0, revision due or weak practice 2.5 (+1.5), in progress 2.0, not started 1.0 plus syllabus order; + up to 2-3 for an exam within 45 days; -1.0 if skipped recently.", {"bullet": True, "space_after": 10}),
+        ("Add tasks in score order until the day's minutes are used, at most the student's maximum and 2 per subject.", {"bullet": True, "space_after": 10}),
+        ("Every task keeps its reasons; re-planning keeps done, skipped, manual and rescheduled tasks.", {"bullet": True}),
+    ], size=15)
+    notes[13] = f"Checked on 400 random learning states: budget respected {chk['within_budget']}/{chk['plans']}, confused topic first {chk['confused_first']}/{chk['confused_cases']}, exam subject first {chk['exam_subject_first']}/{chk['exam_cases']}."
 
     # ---- 14 user-system interaction
     s = S[13]
     set_title(s, "User – System Interaction")
     wipe(s)
-    K.picture(s, F.diag("09_sequence_ask.png"), 0.55, 1.8, 6.3, 5.1)
+    K.picture(s, F.diag("09_sequence_topic_learning.png"), 0.55, 1.8, 6.3, 5.1)
     K.picture(s, F.diag("10_use_case_diagram.png"), 7.1, 1.8, 5.7, 5.1)
-    notes[14] = "Sequence of one Ask request, and the use cases of the single user role."
+    notes[14] = "Sequence of learning one topic (open, lesson from cache or built, ask the tutor, mark understood, revision scheduled), and the use cases of the student."
 
     # ---- 15 database
     s = S[14]
     set_title(s, "Database Design")
     wipe(s)
     K.picture(s, F.diag("11_er_diagram.png"), 0.55, 1.8, 7.0, 4.7)
-    rows = [["Table", "Holds"], ["users", "name, password hash, interests"], ["documents", "file, subject, topics (JSON)"], ["chunks", "180-word passages"], ["queries", "question, answer, sources"], ["quiz_results", "subject, topic, correct 0/1"]]
-    ftable(s, 7.8, 1.9, [1.7, 3.3], rows, size=12, row_h=0.5)
-    ftext(s, 7.8, 5.1, 5.0, 1.6, "SQLite with foreign keys and ON DELETE CASCADE; uploaded originals stay on disk under uploads/<user id>/.", size=13, color=K.FNAVY, italic=True)
-    notes[15] = "Five tables; users own documents, queries and quiz results; documents own chunks."
+    rows = [["Group", "Tables"], ["Academic", "semesters, subjects, exams, timetable_entries, units, topics"], ["Materials", "documents, chunks, processing_jobs"],
+            ["Learning state", "topic_progress, revision_schedule, learning_sessions, activity_events"], ["Planning", "study_preferences, study_plans, study_tasks"],
+            ["AI and notes", "generated_resources, saved_notes, tutor_messages, assessment_attempts"]]
+    ftable(s, 7.8, 1.9, [1.6, 3.4], rows, size=11, row_h=0.62)
+    ftext(s, 7.8, 5.75, 5.0, 1.0, f"{F.CODE['tables']} tables with foreign keys, CHECK constraints and 29 indexes; migrations via PRAGMA user_version; every row owned by a user.", size=12, color=K.FNAVY, italic=True)
+    notes[15] = "users, legacy queries and quiz_results complete the 23 tables. A version-1 database is upgraded in place."
 
     # ---- 16 implementation highlights
     s = S[15]
     set_title(s, "Implementation Highlights")
     wipe(s)
-    for i, (v, l, c) in enumerate([("14", "REST endpoints (+ /api/docs)", K.FBLUE), (str(F.TESTS["tests"]), "pytest tests, all pass", K.GREEN), ("10", "React pages (light and dark)", K.ORANGE), ("1,252", "lines of Python application code", K.PURPLE)]):
+    for i, (v, l, c) in enumerate([(str(F.API_ENDPOINTS), "REST endpoints (+ /api/docs)", K.FBLUE), (str(F.TESTS["tests"]), "pytest tests, all pass", K.GREEN),
+                                   (str(F.CODE["tables"]), "database tables", K.ORANGE), (f"{F.CODE['backend_py_lines']:,}", f"lines of backend Python ({F.CODE['frontend_ts_lines']:,} TS)", K.PURPLE)]):
         ftile(s, 0.55 + i * 3.1, 1.9, 2.9, 1.1, v, l, c, 28)
     ftext(s, 0.55, 3.3, 12.2, 3.5, [
-        ("FastAPI layer reuses the original db.py and utils modules unchanged, so the Flask and React interfaces give the same answers; the per-user index is cached in memory.", {"bullet": True, "space_after": 9}),
-        ("Passwords are hashed (scrypt/pbkdf2); session cookie is HttpOnly and SameSite=Lax; file names pass secure_filename; only PDF, DOCX and TXT up to 16 MB are accepted; CORS allows only the front-end origin.", {"bullet": True, "space_after": 9}),
-        ("Quiz answers stay on the server until grading; every query is filtered by the logged-in user id, so users never see each other's documents.", {"bullet": True, "space_after": 9}),
-        ("React app: TanStack Query, Recharts, 53 TypeScript files (4,867 lines); the production build and type check succeed.", {"bullet": True}),
-    ], size=16)
-    notes[16] = "Highlights: reuse of the original code, security measures that tests check, and the size of the code."
+        ("Uploads are checked by extension, file signature and size, stored under random names per user, and processed in the background with a status and a processing log.", {"bullet": True, "space_after": 9}),
+        ("Every id in a URL is checked against the signed-in user: another user's semester, topic or file returns 404. Passwords hashed, login throttled, security headers set.", {"bullet": True, "space_after": 9}),
+        ("Lessons and resources are cached by a hash of their source notes, so repeated requests make no new AI calls; MCQ answers stay on the server.", {"bullet": True, "space_after": 9}),
+        ("Study time counts only while the page is visible and is capped by wall-clock time on the server; opening a topic never marks it understood.", {"bullet": True}),
+    ], size=15)
+    notes[16] = "Highlights: safe uploads, per-user isolation, caching, and honest progress signals."
 
-    # ---- 17 results: retrieval performance
+    # ---- 17 results: parsers
     s = S[16]
-    set_title(s, f"Results – Retrieval Quality ({F.CORPUS['chunks']} chunks, {F.CORPUS['questions']} questions)")
+    set_title(s, "Results – Timetable and Syllabus Parsing")
     wipe(s)
-    names = ["tfidf_shipped (1-2gram)", "tfidf_unigram", "bm25", "tfidf_lsa200", "hybrid_bm25_lsa", "dense_bge_small", "hybrid_bm25_dense"]
-    rows = [["Retriever", "Hit@1", "Hit@3", "Hit@4", "Hit@10", "MRR@10"]] + [F.ret_row(n) for n in names]
-    ftable(s, 0.55, 1.85, [3.0, 0.95, 0.95, 0.95, 0.95, 1.05], rows, size=12.5, row_h=0.46, align=["l", "c", "c", "c", "c", "c"])
-    ftext(s, 0.55, 5.7, 8.5, 1.2, f"Hit@k: a retrieved chunk among the top k contains the gold evidence sentence. 95% bootstrap interval of the shipped retriever: Hit@1 {F.RET_CI['hit1'][0]:.2f}-{F.RET_CI['hit1'][1]:.2f}, Hit@4 {F.RET_CI['hit4'][0]:.2f}-{F.RET_CI['hit4'][1]:.2f}. With 72 questions, gaps of a few points are within noise. Dense model: BGE-small, quantised ONNX [9], reference only.", size=11.5, color=K.FNAVY)
-    K.card(s, 9.3, 1.85, 3.5, 3.9, "Reading", f"BM25 beats the shipped TF-IDF at Hit@1 ({h('bm25', 1):.3f} vs {h(sh_, 1):.3f}). BM25 + dense is best on every column (Hit@4 {h('hybrid_bm25_dense', 4):.3f}). The shipped retriever is lexical, so the 'semantic search' objective is not met by the product itself.", K.FBLUE, "i", body_size=13)
-    notes[17] = "The headline retrieval table. Stress that the shipped retriever is TF-IDF, that BM25 and the hybrid are better, and that the interval is wide."
+    rows = [["Timetable case", "Method", "Slots", "P / R"]] + [[r["case"].replace("_", " "), r["method"], str(r["gold_entries"]), f"{r['precision']:.2f} / {r['recall']:.2f}"] for r in F.TT_ROWS]
+    ftable(s, 0.55, 1.85, [3.6, 1.1, 0.8, 1.2], rows, size=11, row_h=0.42, align=["l", "c", "c", "c"])
+    K.picture(s, F.fig("fig_v2_syllabus.png"), 7.5, 1.85, 5.3, 3.3)
+    ftext(s, 0.55, 5.0, 6.7, 1.9, f"Timetables: {TT['correct']}/{TT['gold_entries']} slots correct; PDF 813 ms and PNG (OCR) 2.7 s, the rest under 25 ms. Syllabi: {SY['units_gold']}/{SY['units_gold']} units and titles, topic+subtopic items F1 {SY['items_micro']['f1']:.3f}, hierarchy F1 {SY['hierarchy_micro']['f1']:.3f}; version 1 recognised {SY['v1_unit_headings_recognised']} of {SY['units_gold']} unit headings.", size=12.5, color=K.FNAVY)
+    ftext(s, 7.5, 5.3, 5.3, 1.6, "Fixtures were written or generated by the team, so these are upper bounds; real college files (photos at an angle, merged headers, handwriting) were not measured.", size=12, color=K.DARK, italic=True)
+    notes[17] = "The only syllabus error: a course-title line merged into the first topic in the file without unit headings."
 
-    # ---- 18 question types / first-rank breakdown (confusion-matrix equivalent)
+    # ---- 18 retrieval by scope and question type (confusion-matrix equivalent)
     s = S[17]
-    set_title(s, "Where the Evidence Is Found, by Question Type")
+    set_title(s, f"Results – Retrieval by Scope and Question Type ({F.CORPUS['questions']} questions)")
     wipe(s)
-    rows = [["Retriever", "Rank 1", "Rank 2-4", "Rank 5-10", "Not in top 10"]]
-    for n in ("tfidf_shipped (1-2gram)", "bm25", "hybrid_bm25_dense"):
-        c = Counter("r1" if r == 1 else "r24" if r and r <= 4 else "r510" if r else "miss" for r in RET[n]["first_rank"])
-        rows.append([F.RET_LABELS[n], str(c["r1"]), str(c["r24"]), str(c["r510"]), str(c["miss"])])
-    ftable(s, 0.55, 1.85, [3.2, 1.6, 1.6, 1.6, 1.8], rows, size=12.5, row_h=0.42, align=["l", "c", "c", "c", "c"])
-    ftext(s, 10.6, 1.85, 2.3, 1.7, "Rank of the first chunk that contains the evidence (counts of 72 questions).", size=11, color=K.FNAVY, italic=True)
-    K.picture(s, F.fig("fig_by_type.png"), 0.55, 3.7, 7.4, 3.2)
-    bt = RET[sh_]["by_type"]
-    ftext(s, 8.2, 3.75, 4.6, 3.2, [
-        (f"Shipped Hit@4: fact {bt['fact']['hit4']:.3f}, definition {bt['definition']['hit4']:.3f}, reasoning {bt['reasoning']['hit4']:.3f} (24 questions each).", {"bullet": True, "space_after": 7}),
-        (f"Hit@1 is low for definitions ({bt['definition']['hit1']:.3f}): many chunks mention the term, the defining one is not first.", {"bullet": True, "space_after": 7}),
-        (f"BM25 + dense lifts definition Hit@4 to {RET['hybrid_bm25_dense']['by_type']['definition']['hit4']:.3f}; BM25 gives fact Hit@4 {RET['bm25']['by_type']['fact']['hit4']:.3f}.", {"bullet": True, "space_after": 7}),
-        ("Question types are the three of the base paper [1], assigned from the wording.", {"bullet": True}),
+    rows = [["Where asked", "Hit@1", "Hit@3", "Hit@4", "Hit@10", "MRR@10"]]
+    for key, label in (("semester", "Whole semester (no context)"), ("subject", "Subject page"), ("topic", "Topic page (+ boost)")):
+        r = SR[key]
+        rows.append([label] + [f"{r[k]:.3f}" for k in ("hit1", "hit3", "hit4", "hit10", "mrr10")])
+    rows.append(["Version 1 shipped retriever"] + [f"{h(F.SHIPPED, k):.3f}" for k in (1, 3, 4, 10)] + [f"{F.RET[F.SHIPPED]['mrr10']:.3f}"])
+    ftable(s, 0.55, 1.85, [3.2, 1.0, 1.0, 1.0, 1.0, 1.1], rows, size=12.5, row_h=0.46, align=["l", "c", "c", "c", "c", "c"])
+    K.picture(s, F.fig("fig_v2_by_type.png"), 0.55, 4.3, 6.6, 2.6)
+    bt = SR["subject"]["by_type"]
+    ftext(s, 8.9, 1.9, 3.9, 5.0, [
+        (f"Subject scope adds +{SR['subject']['hit1'] - SR['semester']['hit1']:.3f} Hit@1 and +{SR['subject']['hit4'] - SR['semester']['hit4']:.3f} Hit@4.", {"bullet": True, "space_after": 7}),
+        (f"The topic boost raises Hit@10 to {SR['topic']['hit10']:.3f} but not Hit@1.", {"bullet": True, "space_after": 7}),
+        (f"By type (subject page, Hit@1 / Hit@4): fact {bt['fact']['hit1']:.3f} / {bt['fact']['hit4']:.3f}, definition {bt['definition']['hit1']:.3f} / {bt['definition']['hit4']:.3f}, reasoning {bt['reasoning']['hit1']:.3f} / {bt['reasoning']['hit4']:.3f}.", {"bullet": True, "space_after": 7}),
+        ("Definitions stay hardest: many passages mention the term, the defining one is not first.", {"bullet": True}),
     ], size=12.5)
-    notes[18] = "This is the equivalent of a confusion matrix for retrieval: where the first correct chunk lands. Five questions of 72 have no hit in the top 10 for the shipped retriever."
+    notes[18] = "The retrieval equivalent of a confusion matrix: where the evidence lands, by scope and question type. 72 questions give wide intervals."
 
     # ---- 19 parameter analysis
     s = S[18]
-    set_title(s, "Parameter Analysis: Refusal Threshold, Compression, Chunk Size")
+    set_title(s, "Parameter Analysis: Tutor Thresholds and Lesson Levels")
     wipe(s)
-    K.picture(s, F.fig("fig_abstention.png"), 0.55, 1.8, 6.1, 3.0)
-    K.picture(s, F.fig("fig_compression.png"), 6.9, 1.8, 5.9, 3.0)
-    sw = {round(x["tau"], 2): x for x in ABS["sweep"]}
-    ftext(s, 0.55, 4.85, 6.1, 0.55, f"Shipped engine answered {ABS['off_topic_answered_by_shipped']} of {ABS['n_off_topic']} off-topic questions. A threshold of 0.15 on the top-1 score would answer {sw[0.15]['in_scope_answered'] * 100:.0f}% of in-scope and refuse {sw[0.15]['off_topic_refused'] * 100:.0f}% of off-topic questions (not implemented).", size=10.5, color=K.FNAVY)
-    ftext(s, 6.9, 4.85, 5.9, 0.55, f"At k = 4: {CMP['4']['token_reduction_pct']:.1f}% fewer words, answer-key recall {CMP['4']['key_in_ctx']:.3f} in the chunks vs {CMP['4']['key_in_ans']:.3f} in the extractive answer.", size=10.5, color=K.FNAVY)
-    cs = F.CHUNKS
-    rows = [["Chunk size / overlap"] + list(cs), ["Chunks"] + [f"{v['chunks']:,}" for v in cs.values()], ["Hit@1"] + [f"{v['hit1']:.3f}" for v in cs.values()],
-            ["Hit@4"] + [f"{v['hit4']:.3f}" for v in cs.values()], ["MRR@10"] + [f"{v['mrr10']:.3f}" for v in cs.values()]]
-    ftable(s, 0.55, 5.45, [2.6] + [1.9] * 5, rows, size=10.5, row_h=0.27, align=["l"] + ["c"] * 5)
-    notes[19] = "Three parameter sweeps. Larger chunks score higher because there are fewer of them and each carries more words, so compare with care; 180/30 is the shipped setting."
+    K.picture(s, F.fig("fig_v2_abstention.png"), 0.55, 1.8, 6.1, 3.2)
+    K.picture(s, F.fig("fig_v2_lesson_sections.png"), 6.9, 1.8, 5.9, 3.2)
+    ftext(s, 0.55, 5.1, 6.1, 1.8, f"Threshold 0.10 (0.05 on the topic's own notes, 0.15 when widened): off-topic refused {TU['off_topic_refused']}/{TU['off_topic_questions']} on the subject page and {TU['off_topic_refused_topic_page']}/{TU['off_topic_questions']} on the topic page; all {TU['in_scope_questions']} in-scope questions answered; answer key in the answer {TU['answer_key_in_answer_subject_page']:.3f}. Remaining failures are word coincidences ('capital').", size=11.5, color=K.FNAVY)
+    ms_ = LE["mean_sections_by_level"]
+    ftext(s, 6.9, 5.1, 5.9, 1.8, f"Sections per lesson: standard {ms_['standard']:.1f}, simple {ms_['simple']:.1f}, beginner {ms_['beginner']:.1f}, detailed {ms_['detailed']:.1f}, exam {ms_['exam']:.1f}, examples {ms_['examples']:.1f}. Lessons {LE['lesson_ms_cold']['median']:.0f} ms to build, {LE['lesson_ms_cached']['median']:.0f} ms from the cache (median).", size=11.5, color=K.FNAVY)
+    notes[19] = "Thresholds were tuned on the same questions they are measured on; treat them as starting values."
 
     # ---- 20 performance & testing
     s = S[19]
     set_title(s, "Performance & Testing")
     wipe(s)
-    A = F.API
-    for i, (v, l, c) in enumerate([(f"{A['ask']['median_ms']:.0f} ms", f"POST /api/ask, median (p95 {A['ask']['p95_ms']:.0f})", K.FBLUE), (f"{A['quiz_generate']['median_ms']:.0f} ms", "quiz generate, median", K.GREEN),
-                                   (f"{A['login']['median_ms']:.0f} ms", "login (password hashing), median", K.ORANGE), (f"{F.SCALE[0]['answer_ms_median']:.1f} ms", f"retrieve + answer, {F.SCALE[0]['chunks']} chunks, in process", K.PURPLE)]):
+    for i, (v, l, c) in enumerate([(f"{LAT['POST /api/tutor/ask (topic)']['median']:.0f} ms", "tutor answer, median", K.FBLUE),
+                                   (f"{LAT['GET /api/dashboard']['median']:.0f} ms", "dashboard, median", K.GREEN),
+                                   (f"{F.INGEST['upload_and_process_ms']['median']:.0f} ms", "upload + process one note", K.ORANGE),
+                                   (f"{PL['generate_ms']['median']:.1f} ms", "daily plan generation", K.PURPLE)]):
         ftile(s, 0.55 + i * 3.1, 1.9, 2.9, 1.15, v, l, c, 26)
-    rows = [["Test layer", "What it covers", "Result"],
-            ["API and roadmap", "registration, login, uploads, delete, ask, quiz, roadmap thresholds, dashboard, isolation between users", f"{F.TEST_FILES['test_api.py']} / {F.TEST_FILES['test_api.py']}"],
-            ["Text extraction", "TXT, DOCX, PDF, scans, corrupt files, chunking, hints, topics", f"{F.TEST_FILES['test_text_extraction.py']} / {F.TEST_FILES['test_text_extraction.py']}"],
-            ["Security", "401s, hashing, injection strings, path traversal, cookie flags, CORS", f"{F.TEST_FILES['test_security.py']} / {F.TEST_FILES['test_security.py']}"],
-            ["Engine and quiz", "retrieval, extractive answer, LLM fallback, quiz structure", f"{F.TEST_FILES['test_rag_engine.py'] + F.TEST_FILES['test_quiz_generator.py']} / {F.TEST_FILES['test_rag_engine.py'] + F.TEST_FILES['test_quiz_generator.py']}"],
-            ["Smoke test", "running server, every endpoint the React app uses", f"{F.SMOKE_TOTAL} / {F.SMOKE_TOTAL}"]]
-    ftable(s, 0.55, 3.3, [2.6, 7.2, 2.4], rows, size=12.5, row_h=0.48)
-    ftext(s, 0.55, 6.3, 12.2, 0.65, f"Total {F.TESTS['tests']} tests, {F.TESTS['failures']} failures, {F.TESTS['seconds']:.0f} s. 127.0.0.1, one user, CPU only. quiz submit showed 1-2 s outliers on 1-2 of 30 calls (SQLite commit, cause not isolated). Not tested: Claude mode (no API key), concurrent users, OCR, real syllabi, a user study.", size=11.5, color=K.FNAVY, italic=True)
-    notes[20] = "84 pytest tests plus the 24-check smoke test. Latencies are medians of 30 calls. The limits of the testing are stated on the slide."
+    TF = F.TEST_FILES
+    rows = [["Test layer", "What it covers", "Tests"],
+            ["Auth and security", "registration rules, throttle, hashing, 401s, cookies, CORS, headers, upload validation, path traversal", str(TF["test_auth_security.py"])],
+            ["Academic and materials", "semesters, exams, timetable import, subjects, syllabus, units/topics, uploads, OCR status, retrieval scope", str(TF["test_academic.py"] + TF["test_materials.py"])],
+            ["Learning and planning", "topic page, lessons, caching, practice, tutor, revision ladder, planner rules, dashboard, progress", str(TF["test_learning.py"] + TF["test_planning.py"])],
+            ["Parsers, isolation, v1 utilities", "parser fixtures, migration, 21 cross-user requests -> 404, kept v1 modules", str(TF["test_parsers.py"] + TF["test_isolation.py"] + TF["test_text_extraction.py"] + TF["test_rag_engine.py"] + TF["test_quiz_generator.py"])]]
+    ftable(s, 0.55, 3.3, [2.8, 8.0, 1.4], rows, size=12, row_h=0.55)
+    ftext(s, 0.55, 6.15, 12.2, 0.75, f"Total {F.TESTS['tests']} tests, {F.TESTS['failures']} failures; smoke test {F.SMOKE_TOTAL}/{F.SMOKE_TOTAL}; 30 screens with no console errors. Not tested: LLM mode, real files, concurrent users, a user study.", size=11.5, color=K.FNAVY, italic=True)
+    notes[20] = "Latencies are medians of 30 in-process calls on a populated account (6 subjects, 36 topics)."
 
     # ---- 21 comparison with the base paper
     s = S[20]
     set_title(s, "Comparison with the Base Paper (context only – data differ)")
     wipe(s)
-    rows = [["Aspect", "SAC-RAG [1]", "This project"],
-            ["Task and data", "Multi-hop QA: HotpotQA, 2Wiki, MuSiQue, 1,000 questions each", f"Notes QA: 36 Wikipedia articles, {F.CORPUS['chunks']} chunks, {F.CORPUS['questions']} questions"],
-            ["Retrieval", "Type-adaptive: BM25 + dense (1,536-d) + BGE rerank; dense only; decomposition", f"TF-IDF cosine, no routing; BM25 + dense measured as reference (Hit@4 {h('hybrid_bm25_dense', 4):.3f})"],
-            ["Compression", "LLM extracts evidence snippets", "Extractive sentence selection (top 4 sentences)"],
+    rows = [["Aspect", "SAC-RAG [1]", "ALIP"],
+            ["Task and data", "Multi-hop QA: HotpotQA, 2Wiki, MuSiQue, 1,000 questions each", f"A student's semester: 72 questions over {F.INGEST['chunks']} chunks of topic notes"],
+            ["Adaptation", "By question type (fact / definition / reasoning) with an LLM classifier", "By academic scope: topic, unit, subject, then other subjects"],
+            ["Retrieval", "BM25 + dense (1,536-d) + BGE rerank", "TF-IDF cosine with scope boosts"],
+            ["Compression", "LLM extracts evidence snippets", "Extractive sentence selection; lessons from note sentences"],
             ["Generator", "gpt-5-mini, temperature 0", "None by default; optional Claude (not measured)"],
-            ["Compression result", "Tokens -38 to -58%, EM -1 to -2 points", f"Words -{CMP['4']['token_reduction_pct']:.1f}%, answer-key recall {CMP['4']['key_in_ctx']:.3f} to {CMP['4']['key_in_ans']:.3f}"],
-            ["Retrieval result", "HotpotQA Recall@10 0.787 to 0.880 (adaptive)", f"Hit@10 {h(sh_, 10):.3f} (shipped), {h('hybrid_bm25_dense', 10):.3f} (BM25 + dense)"],
-            ["Latency", "About 27.8 s vs 9.6 s per question (extra LLM calls)", f"{F.API['ask']['median_ms']:.0f} ms median per ask (no LLM calls)"]]
+            ["Effect of adapting", "HotpotQA Recall@10 0.787 -> 0.880", f"Hit@4 {SR['semester']['hit4']:.3f} -> {SR['subject']['hit4']:.3f} with subject scope"],
+            ["Latency", "About 27.8 s vs 9.6 s per question", f"{LAT['POST /api/tutor/ask (topic)']['median']:.0f} ms median per tutor answer (no LLM)"]]
     ftable(s, 0.55, 1.85, [2.0, 5.0, 5.2], rows, size=12, row_h=0.56)
-    ftext(s, 0.55, 6.45, 12.2, 0.5, "Different datasets, models and metrics: the numbers are not comparable. Only the pattern is: compression saves most words but loses evidence, and dense plus lexical retrieval beats lexical alone.", size=12, color=K.FNAVY, italic=True)
+    ftext(s, 0.55, 6.45, 12.2, 0.5, "Different datasets, models and metrics: the numbers are not comparable. Only the pattern is: adapting retrieval to context helps, at very different cost.", size=12, color=K.FNAVY, italic=True)
     notes[21] = "State plainly that the datasets and conditions differ. No superiority is claimed."
 
     # ---- 22-24 output screens
@@ -412,29 +416,29 @@ def build(out_path):
         ftext(s, 6.8, 5.7, 6.0, 1.25, c2, size=12, color=K.FNAVY)
         return cap
 
-    notes[22] = shots(21, "Output – Upload and Documents", "06_upload-done.png", "08_documents.png",
-                      "Upload: 'sample_notes_data_structures.txt' processed, 12 topics detected (Subject and Unit headings first, then TF-IDF keywords), 4 chunks indexed.",
-                      "Documents: five uploaded files with subject, detected topics (Unit titles such as 'Deadlock (computer science)'), chunk counts 101, 104, 112, 114 and 4, quiz and delete buttons.",
-                      "Real screenshots of the running application with the demo corpus uploaded.")
-    notes[23] = shots(22, "Output – Ask Your Notes and Quiz Result", "09_ask.png", "12_quiz-result.png",
-                      "Ask: 'What is a deadlock?' is answered from 02_Operating_Systems.txt passage 8 (match 0.46) with the 'Offline mode: key sentences from your notes' badge; recent questions at right.",
-                      "Quiz result: 80% (4 of 5) on the sample notes, with the correct term and topic for each question.",
-                      "The answer is extractive, so it quotes sentences; the sources panel shows where each came from.")
-    notes[24] = shots(23, "Output – Dashboard and Study Roadmap", "07_dashboard.png", "13_roadmap.png",
-                      "Dashboard: 5 documents, 4 questions, 40 quiz questions; subject accuracy Data Structures 85%, Algorithms 80%, Operating Systems 60%, Database Systems 30%.",
-                      "Roadmap: 30 topics ranked, High 9, Medium 2, Low 19. Topics are single TF-IDF keywords, some generic ('using', 'used', 'normal').",
-                      "Quiz answers for these screens were scripted to simulate different mastery per subject; the application, documents and numbers are real.")
+    notes[22] = shots(21, "Output – Setup, Timetable and Subjects", "06_timetable_review.png", "11_subject_workspace.png",
+                      "Timetable review after uploading a DOCX: 7 subjects with codes and faculty read from the legend, 30 slots with breaks and labs, all editable before saving.",
+                      "Subject workspace (Database Management Systems): units and topics from the imported syllabus with their states, exams and weekly classes.",
+                      "Real screenshots of the running application.")
+    notes[23] = shots(22, "Output – Topic Learning and Tutor", "14_topic_learning.png", "16_topic_tutor_answer.png",
+                      "Topic page 'Database normalization': objectives from the syllabus, real signals, lesson sections labelled 'from your notes', offline mode stated.",
+                      "Tutor answering 'difference between 2NF and 3NF' from the topic's notes, with the source file and page shown.",
+                      "Lessons are extractive offline, so they quote the notes.")
+    notes[24] = shots(23, "Output – Dashboard and Progress", "07_dashboard.png", "22_progress.png",
+                      "Dashboard: today's plan with a reason per task, upcoming exams, today's classes, revision count and minutes studied.",
+                      "My Progress: syllabus coverage, status breakdown, 30-day study chart and totals.",
+                      "Fourteen days of past study sessions were simulated in the scratch database so the chart has data; everything else was created through the application.")
 
     # ---- 25 conclusion
     s = S[24]
     set_title(s, "Conclusion")
     wipe(s)
     ftext(s, 0.55, 1.95, 12.2, 4.9, [
-        ("**Delivered:** a working platform: document ingestion with topic detection, cited question answering over the user's own files, quizzes, a priority roadmap and dashboard, a FastAPI service and a React interface, with 84 passing tests.", {"bullet": True, "space_after": 10}),
-        (f"**Measured:** the shipped TF-IDF retriever finds the evidence in the top 4 chunks for {F.pct(h(sh_, 4), 1)} of questions; BM25 + dense reaches {F.pct(h('hybrid_bm25_dense', 4), 1)}. Extractive compression removes {CMP['4']['token_reduction_pct']:.1f}% of the words at the cost of answer-key recall ({CMP['4']['key_in_ctx']:.3f} to {CMP['4']['key_in_ans']:.3f}).", {"bullet": True, "space_after": 10}),
-        ("**Objectives:** 3 met in extractive mode; 1, 4, 5 and 6 partly met; 2 (embeddings) not met by the shipped code.", {"bullet": True, "space_after": 10}),
-        ("**Limits:** no relevance threshold (9 of 12 off-topic questions still answered), only 17 of 30 reviewed quiz questions acceptable, no question-type routing, Claude mode and real-student use not measured.", {"bullet": True}),
-    ], size=21)
+        ("**Delivered:** ALIP organises a semester from the student's own timetable, syllabi and notes, teaches each topic from those notes with a context-aware tutor, and plans each day from exams, progress and spaced revision.", {"bullet": True, "space_after": 10}),
+        (f"**Measured:** parsers {TT['correct']}/{TT['gold_entries']} timetable slots and syllabus item F1 {SY['items_micro']['f1']:.3f} (own fixtures); subject scope lifts Hit@4 from {SR['semester']['hit4']:.3f} to {SR['subject']['hit4']:.3f}; {F.pct(LE['grounding_fidelity'])} of lesson sentences are from the notes; off-topic refusals {TU['off_topic_refused']}/12 (version 1: 3/12); planner rules held on 400/400 random states.", {"bullet": True, "space_after": 10}),
+        ("**Objectives:** 1, 3, 5 and 6 met; 4 partly met (extractive compression only); 2 (semantic embeddings) not met.", {"bullet": True, "space_after": 10}),
+        ("**Limits:** fixtures written by the team, thresholds tuned on the test questions, lexical retrieval, LLM mode and learning gains not measured.", {"bullet": True}),
+    ], size=19)
     notes[25] = "Be explicit about which objectives were met and which were not."
 
     # ---- 26 future scope
@@ -442,12 +446,12 @@ def build(out_path):
     set_title(s, "Future Scope")
     wipe(s)
     ftext(s, 0.55, 1.95, 12.2, 4.9, [
-        ("Replace or combine the retriever with BM25 and a dense model [6], [9]; add a relevance threshold near 0.15 so off-topic questions are refused.", {"bullet": True, "space_after": 11}),
-        ("Add SAC-RAG-style question-type routing and LLM context compression [1], and measure the Claude answer mode on the same questions.", {"bullet": True, "space_after": 11}),
-        ("Recognise Roman-numeral and 'Module' headings, read DOCX tables, add OCR for scanned PDFs.", {"bullet": True, "space_after": 11}),
-        ("Better quizzes: whole-sentence questions, no leaked answers, concept-level topics instead of single keywords.", {"bullet": True, "space_after": 11}),
-        ("Knowledge tracing and spaced-repetition schedules [2], [17]; coverage and study-velocity metrics; unique file names per upload; multi-process deployment.", {"bullet": True}),
-    ], size=21)
+        ("Hybrid BM25 + dense retrieval [6], [9] (Hit@4 0.889 in our version-1 test) and an LLM relevance check to remove coincidental matches.", {"bullet": True, "space_after": 11}),
+        ("Measure the Claude mode for lessons, tutor answers and parsing on the same questions; add SAC-RAG-style compression [1].", {"bullet": True, "space_after": 11}),
+        ("Collect real college timetables, syllabi and handwritten notes (with consent) to measure the parsers and OCR outside our fixtures.", {"bullet": True, "space_after": 11}),
+        ("Knowledge tracing [2], [17] to estimate mastery from practice, and a user study of the planner and revision schedule.", {"bullet": True, "space_after": 11}),
+        ("Multi-process deployment (shared cache and throttle), mobile notifications for revision and classes.", {"bullet": True}),
+    ], size=20)
     notes[26] = "Concrete next steps, ordered by the gaps measured in this report."
 
     # ---- 27 references

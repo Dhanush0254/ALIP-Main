@@ -1,11 +1,25 @@
 """
 Reference list (IEEE style) for the Adaptive Learning Intelligence Platform documents. The index in this list is the number used in the
-text, [n]; the numbering is fixed because the chapter documents, decks and the paper all cite it.
+text, [n]; the numbering is fixed because the chapter documents, decks and the paper all cite it. New entries are only appended.
 
 [1] is the base paper. [2] and [3] are the two supporting papers kept in archived_base_papers/ (both read in full). [4]-[18] are standard
 works on retrieval, RAG, compression and tooling; entries 10-15 and 23-30 were checked against the reference list printed in the base
-paper [1]. [19]-[22] are the four batch-survey items of 5.LITERATURE SURVEY.docx, looked up on the web; [22] could not be verified
-beyond the title, year and venue given in the batch file and is never quoted for results.
+paper [1]. [19]-[22] are the four batch-survey items of 5.LITERATURE SURVEY.docx; [22] could not be verified beyond the title, year and
+venue given in the batch file and is never quoted for results. [31]-[38] were added for the version 2 redesign (spaced repetition,
+tutoring systems, knowledge tracing and OCR); they are standard, widely cited works.
+
+Index map (cite as [n]):
+  1 SAC-RAG (base paper)            2 TutorLLM                         3 LLM assessment RAG (higher ed.)   4 Lewis et al. RAG
+  5 DPR (dense retrieval)           6 BM25 (Robertson & Zaragoza)      7 TF-IDF term weighting (Salton)    8 LSA (Deerwester)
+  9 BGE / C-Pack embeddings        10 LLMLingua                       11 Adaptive-RAG                     12 Lost in the middle
+ 13 HotpotQA                       14 Self-RAG                        15 RECOMP                           16 scikit-learn
+ 17 Knowledge tracing (Corbett & Anderson 1994)                       18 English Wikipedia (eval corpus)  19 Medical RAG + spaced repetition (batch 2)
+ 20 VL-RAG teaching platform (batch 3)  21 Financial-education RAG (batch 4)  22 Lean + ChatGPT/RAG (batch 5, unverified)
+ 23 Active RAG (FLARE)             24 REPLUG                          25 LongLLMLingua                    26 LLMLingua-2
+ 27 RAG survey (Gao et al.)        28 2WikiMultiHopQA                 29 MuSiQue                          30 Atlas
+ 31 Ebbinghaus, forgetting curve   32 Pimsleur, memory schedule       33 Leitner, card-box system         34 Wozniak, SuperMemo SM-2
+ 35 Cepeda et al., distributed practice meta-analysis                36 VanLehn 2011, tutoring effectiveness
+ 37 Piech et al., deep knowledge tracing                              38 PP-OCR (OCR models behind RapidOCR)
 """
 
 REFS = [
@@ -99,6 +113,26 @@ REFS = [
     # 30
     "G. Izacard et al., \"Atlas: Few-shot learning with retrieval augmented language models,\" J. Mach. Learn. Res., vol. 24, no. 251, "
     "pp. 1-43, 2023.",
+    # 31
+    "H. Ebbinghaus, Memory: A Contribution to Experimental Psychology, H. A. Ruger and C. E. Bussenius, Trans. New York, NY, USA: "
+    "Teachers College, Columbia Univ., 1913 (original work published 1885).",
+    # 32
+    "P. Pimsleur, \"A memory schedule,\" Mod. Lang. J., vol. 51, no. 2, pp. 73-75, 1967.",
+    # 33
+    "S. Leitner, So lernt man lernen. Freiburg im Breisgau, Germany: Herder, 1972.",
+    # 34
+    "P. A. Wozniak, \"Optimization of learning,\" M.Sc. thesis, Univ. of Technology in Poznan, Poznan, Poland, 1990 (SuperMemo SM-2 algorithm).",
+    # 35
+    "N. J. Cepeda, H. Pashler, E. Vul, J. T. Wixted and D. Rohrer, \"Distributed practice in verbal recall tasks: A review and quantitative "
+    "synthesis,\" Psychol. Bull., vol. 132, no. 3, pp. 354-380, 2006.",
+    # 36
+    "K. VanLehn, \"The relative effectiveness of human tutoring, intelligent tutoring systems, and other tutoring systems,\" Educ. Psychol., "
+    "vol. 46, no. 4, pp. 197-221, 2011.",
+    # 37
+    "C. Piech, J. Bassen, J. Huang, S. Ganguli, M. Sahami, L. J. Guibas and J. Sohl-Dickstein, \"Deep knowledge tracing,\" in Advances in Neural "
+    "Information Processing Systems, vol. 28, 2015, pp. 505-513.",
+    # 38
+    "Y. Du et al., \"PP-OCR: A practical ultra lightweight OCR system,\" arXiv:2009.09941, 2020.",
 ]
 
 # Batch-survey items whose details could not be verified; listed in the reference list with a note, never quoted for results.

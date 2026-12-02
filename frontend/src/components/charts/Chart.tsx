@@ -5,8 +5,8 @@ import { IconButton } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
 
-/** Series colors for Aurora Glass charts - violet, cyan, magenta first; always drawn as gradients. */
-export const SERIES = ["#7C5CFF", "#22D3EE", "#F472B6", "#A3E635", "#FBBF24"] as const;
+/** Series colours (flat). The first series always uses the app accent. */
+export const SERIES = ["var(--primary-base)", "var(--teal)", "var(--amber)", "#7c8da6", "#b0607a"] as const;
 export const STATUS = {
   good: "#34D399",
   warning: "#FBBF24",
@@ -20,7 +20,7 @@ export interface TableSpec {
   rows: (string | number | null)[][];
 }
 
-/** A chart in a glass card with a legend and a table view (so no reading depends on color alone). */
+/** A chart in a card with a legend and a table view (so no reading depends on color alone). */
 export function ChartCard({
   title,
   description,
@@ -57,11 +57,11 @@ export function ChartCard({
       />
       <div className="flex-1 space-y-3 p-5 pt-4">
         {empty ? (
-          <div className="grid h-48 place-items-center rounded-xl border border-dashed border-[var(--glass-border)] px-4 text-center text-sm text-muted-foreground">
+          <div className="grid h-48 place-items-center rounded-xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">
             {empty}
           </div>
         ) : asTable && table ? (
-          <div className="scrollbar-thin max-h-64 overflow-auto rounded-xl border border-[var(--glass-border)]">
+          <div className="scrollbar-thin max-h-64 overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-popover text-left text-xs text-muted-foreground">
                 <tr>
@@ -74,7 +74,7 @@ export function ChartCard({
               </thead>
               <tbody>
                 {table.rows.map((row, i) => (
-                  <tr key={i} className="border-t border-[var(--glass-border)]">
+                  <tr key={i} className="border-t border-border">
                     {row.map((cell, j) => (
                       <td key={j} className={cn("px-3 py-1.5", j > 0 && "tabular-nums")}>
                         {cell ?? "-"}
@@ -91,7 +91,7 @@ export function ChartCard({
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Legend">
                 {legend.map((l) => (
                   <li key={l.label} className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full" style={{ background: l.color, boxShadow: `0 0 8px ${l.color}` }} />
+                    <span className="size-2.5 rounded-full" style={{ background: l.color }} />
                     {l.label}
                   </li>
                 ))}
@@ -115,7 +115,7 @@ interface TooltipPayloadItem {
   payload?: Record<string, unknown>;
 }
 
-/** Recharts tooltip in glass. */
+/** Recharts tooltip. */
 export function ChartTooltip({
   active,
   payload,
@@ -131,11 +131,11 @@ export function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="glass-strong min-w-[150px] rounded-xl bg-popover px-3 py-2 text-xs">
+    <div className="surface min-w-[150px] rounded-lg px-3 py-2 text-xs shadow-[var(--shadow-md)]">
       {label !== undefined && <div className="mb-1 font-medium text-popover-foreground">{labelFormatter ? labelFormatter(label) : label}</div>}
       <ul className="space-y-0.5">
         {payload.map((item) => {
-          const color = item.stroke && !item.stroke.startsWith("url") ? item.stroke : item.color && !item.color.startsWith("url") ? item.color : "#7C5CFF";
+          const color = item.stroke && !item.stroke.startsWith("url") ? item.stroke : item.color && !item.color.startsWith("url") ? item.color : "var(--primary-base)";
           return (
             <li key={String(item.dataKey ?? item.name)} className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-1.5 text-muted-foreground">

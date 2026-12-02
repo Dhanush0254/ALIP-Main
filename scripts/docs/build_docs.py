@@ -66,8 +66,9 @@ def doc9():
     d = new_doc("Methodology, Novelty and Key Contributions")
     title_block(d, "Methodology, Novelty and Key Contributions")
     d.h1("1. METHODOLOGY", page_break=False)
-    d.p("This document describes how the Smart Campus Placement System works from end to end and what is new in it. Part 1 gives the pipeline, the data, the algorithms and the reasons they were chosen; "
-        "Part 2 sets the work against the base paper and separates what is new from what is standard; Part 3 lists the contributions.")
+    d.p(f"This document describes how {F.PRODUCT} ({F.SHORT}) works from end to end and what is new in it. Part 1 gives the pipeline - timetable and syllabus parsing, material processing, scoped retrieval, "
+        "lessons and the tutor, progress, revision and planning - with the algorithms and the reasons they were chosen; Part 2 sets the work against the base paper and version 1 and separates what is new from what is standard; "
+        "Part 3 lists the contributions.")
     render(d, renum(ch6.methodology_blocks(), "1"))
     d.h1("2. NOVELTY AGAINST THE BASE PAPER")
     render(d, renum(ch9_10.novelty_blocks(), "2"))
@@ -85,26 +86,42 @@ def doc10():
     render(d, ch9_10.assumption_blocks())
     d.h1("3. LIMITATIONS")
     render(d, ch9_10.limitation_blocks())
-    d.figure(F.fig("fig_heading_formats.png"), "Measured limitation: units found by the heading detector for seven heading styles (five units each)", 4.8)
-    d.figure(F.fig("fig_quiz_quality.png"), "Measured limitation: quality of the generated quiz questions (manual review and automatic checks)", 5.6)
+    d.figure(F.fig("fig_v2_abstention.png"), "Measured limitation: off-topic questions still answered by the offline tutor (version 1 against version 2)", 5.0)
+    d.figure(F.fig("fig_v2_by_type.png"), "Measured limitation: definition questions remain the weakest for lexical retrieval", 5.0)
     d.h1("4. WHAT WAS NOT MEASURED")
     render(d, ch9_10.not_measured_blocks())
     return save(d, NAMES[10])
+
+
+def _diagram_entries():
+    """(title, file, caption, text) for every diagram: Chapter 5's descriptions where present, else the list in facts."""
+    out, seen = [], set()
+    for item in getattr(ch5, "DIAGRAMS", []):
+        if isinstance(item, (tuple, list)) and len(item) >= 5:
+            _, title, file, caption, text = item[:5]
+            out.append((title, file, caption, text))
+            seen.add(file)
+    for file, title in F.DIAGRAMS:
+        if file not in seen:
+            out.append((title, file, title, ""))
+    return out
 
 
 def doc11():
     d = new_doc("Block Diagrams")
     title_block(d, "Block Diagrams (all)")
     d.h1("1. INDEX OF DIAGRAMS", page_break=False)
-    rows = [[str(i), t, f"`docs/diagrams/{f}`"] for i, (_, t, f, _, _) in enumerate(ch5.DIAGRAMS, 1)]
-    d.p("Every diagram was generated from the real design by `scripts/make_diagrams.py` (matplotlib, 150 dpi) and mirrors the code in `backend/main.py`, `app.py` and `src/`. "
-        "The system has no SQL database, so the entity-relationship diagram shows the logical data model of the CSV and pickle files.")
+    entries = _diagram_entries()
+    rows = [[str(i), t, f"`docs/diagrams/{f}`"] for i, (t, f, _, _) in enumerate(entries, 1)]
+    d.p("Every diagram was generated from the real design by `scripts/make_diagrams.py` (matplotlib, 150 dpi) and mirrors the version-2 code: the FastAPI routers and services in `backend/`, the SQLite schema in "
+        "`backend/database.py` and the React pages in `frontend/src/pages`. The entity-relationship diagram shows the tables of the SQLite database.")
     d.table("Diagrams in this document", ["No.", "Diagram", "Image file"], rows, widths=[0.5, 3.0, 2.8], size=10.5, align=["c", "l", "l"])
     d.h1("2. DIAGRAMS")
-    for key, title, file, caption, text in ch5.DIAGRAMS:
+    for title, file, caption, text in entries:
         d.h2(title)
-        d.figure(F.diag(file), caption, 5.0 if key in ("seq", "flow", "uc", "reco", "train") else 5.8)
-        d.p(text)
+        d.figure(F.diag(file), caption, 5.8)
+        if text:
+            d.p(text)
     return save(d, NAMES[11])
 
 
@@ -135,7 +152,8 @@ def doc15():
     title_block(d, "Conclusion, Future Scope and References")
     d.h1("1. CONCLUSION", page_break=False)
     render(d, renum(ch9_10.conclusion_blocks(), "1"))
-    d.figure(F.fig("fig_retrieval_methods.png"), "Measured basis for the first future-scope item: seven retrievers on the same chunks (BM25 and BM25 plus dense beat the shipped TF-IDF)", 5.6)
+    d.figure(F.fig("fig_v1_v2_objectives.png"), "Status of the six objectives in version 1 and version 2", 5.4)
+    d.figure(F.fig("fig_retrieval_methods.png"), "Measured basis for the first future-scope item: in version 1, BM25 and BM25 plus dense retrieval beat TF-IDF on the same chunks", 5.6)
     d.h1("2. FUTURE SCOPE")
     render(d, renum(ch9_10.future_blocks(), "2"))
     d.h1("3. REFERENCES")

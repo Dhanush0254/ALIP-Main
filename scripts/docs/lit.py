@@ -1,5 +1,8 @@
 """Shared text used by the decks, the chapter documents, the report and (in condensed form) the paper: objectives, problem statement,
-base-paper summary, research gap and the literature table. Reference numbers [n] follow refs.py."""
+base-paper summary, research gap, the version-1 findings that motivated the redesign, and the literature table. Reference numbers [n]
+follow refs.py (index map at the top of that file). Every number is read from facts.py (experiments/results.json and results_v2.json)."""
+
+from . import facts as F
 
 # from 6.OBJECTIVES&PROBLEM STATEMENT.docx, verbatim
 OBJECTIVES = [
@@ -18,13 +21,40 @@ PROBLEM_POINTS = [
     "Students have no single view of what has been studied, what remains, and how well each topic is understood.",
 ]
 
-NEED = ("a platform that ingests a student's own academic documents, answers strictly from them with citations, and adapts the study plan to "
-        "measured topic mastery.")
+# The academic workflow the redesigned product is built around (version 2).
+WORKFLOW = ["Timetable", "Semester", "Subjects", "Syllabus", "Units", "Topics", "Notes", "Learning", "AI tutor", "Progress", "Revision",
+            "Daily plan"]
+WORKFLOW_TEXT = " -> ".join(WORKFLOW)
 
-PROBLEM_STATEMENT = ("Given a student's own academic documents (syllabi, lecture notes, question banks), extract the subjects, units and topics they contain, "
-                     "answer the student's questions strictly from that material and show the source passage, test the student on it, and turn the quiz results "
-                     "into a topic-wise priority list and dashboard - through a web application that a student can run on an ordinary laptop with no GPU and "
-                     "no paid service, with its retrieval and answer quality reported honestly on the data actually available.")
+NEED = ("a platform organised around the student's own semester - timetable, subjects, syllabus units and topics - that teaches each topic from the "
+        "student's own notes with the source shown, tracks progress honestly, schedules revision and says what to study each day.")
+
+PROBLEM_STATEMENT = ("Given a student's timetable, syllabi and own study notes, build the semester's academic structure (subjects, units, topics and "
+                     "subtopics) with a review step the student controls; attach every note to the subject, unit or topic it belongs to; teach each topic "
+                     "from those notes at the level the student asks for and answer doubts in the context of the current topic, citing the source and "
+                     "refusing when the notes do not cover the question; track topic-level progress without claiming mastery that was not shown; and turn "
+                     "exams, progress and revision due dates into a realistic daily study plan that explains each choice - through a web application that "
+                     "runs on an ordinary laptop with no GPU and no paid service, with every part measured and its limits stated.")
+
+# ---------------------------------------------------------------------------------------------------------------- version 1 -> 2
+# What the first version (a document-upload chatbot) measured about itself; these findings motivated the redesign.
+V1_FINDINGS = [
+    f"Topics were TF-IDF keywords of each file (at most 12, some generic such as \"using\" or \"normal\"); there was no subject -> unit -> topic structure.",
+    f"Only Arabic-numeral headings were found: \"UNIT-I\", \"Unit I:\", \"Module 1:\" and \"1. Title\" gave 0 of 5 units each; DOCX tables and scanned PDFs gave no text.",
+    f"The retriever had no relevance threshold: {F.ABS['off_topic_answered_by_shipped']} of {F.ABS['n_off_topic']} off-topic questions still received an extracted answer.",
+    f"Progress was quiz accuracy per keyword only; only {F.AUDIT['summary']['acceptable']} of {F.AUDIT['summary']['n']} manually reviewed cloze questions were acceptable.",
+    "There was no semester, timetable, exam date, revision schedule, study plan or coverage measure; the product answered questions but did not organise learning.",
+]
+
+# Objective status, version 1 vs version 2 (REPORT_FACTS.md section 1).
+OBJECTIVE_STATUS = [
+    ("O1", "Partly", "Met (syllabi, timetables, notes; question banks as ordinary notes)"),
+    ("O2", "Not met", "Not met (scope-aware TF-IDF, no learned embeddings)"),
+    ("O3", "Met (extractive), weak abstention", "Met (offline), abstention improved; LLM mode not measured"),
+    ("O4", "Partly", "Partly (extractive selection, scope narrows context)"),
+    ("O5", "Partly", "Met (daily planner with reasons, spaced revision)"),
+    ("O6", "Partly", "Met (coverage, minutes per day, doubts, revisions, history)"),
+]
 
 # ---------------------------------------------------------------------------------------------------------------- base paper
 BASE_PAPER_SUMMARY = [
@@ -38,18 +68,24 @@ BASE_PAPER_SUMMARY = [
     "Headline results: adaptive retrieval raises HotpotQA EM from 0.560 to 0.611 and Recall@10 from 0.787 to 0.880; compression cuts tokens by 38-58% for a 1-2 point EM drop; "
     "reasoning-question EM rises from 0.455 to 0.577 after compression on HotpotQA.",
     "Cost: about 27.8 s per instance against 9.6 s for naive RAG on HotpotQA, because of the extra LLM calls for classification, decomposition and compression.",
-    "What the base paper does not cover: a student's own documents, quizzes or any learning analytics; it evaluates open-domain multi-hop QA only.",
+    "What the base paper does not cover: a student's own documents, an academic structure, tutoring, progress or revision; it evaluates open-domain multi-hop QA only.",
 ]
+
+# How ALIP relates to the base paper (one sentence used in several places).
+BASE_PAPER_RELATION = ("ALIP keeps the idea of [1] that retrieval should adapt to the question's context, but adapts by academic scope - the topic, "
+                       "unit or subject the student is studying - instead of by question type, and reduces context extractively instead of with an LLM.")
 
 # ---------------------------------------------------------------------------------------------------------------- gap
 GAP_BATCH = ("Existing work applies RAG to general question answering and context compression. None of the surveyed systems combines document ingestion, "
              "syllabus-grounded tutoring and progress analytics for a student's own curriculum.")
 
-GAP = (GAP_BATCH + " This project fills that gap with a working platform, but only in part: it ingests PDF, DOCX and TXT notes and recognises subject and unit headings "
-       "written in a few common forms; it retrieves with TF-IDF (lexical vectors) and not with learned embeddings; it answers by extracting key sentences (a simple form of "
-       "compression), or through Claude when an API key is set; it cites the source file and passage for every answer; it generates fill-in-the-blank quizzes and ranks topics "
-       "by quiz accuracy. It does not implement question-type routing, LLM compression, revision schedules, knowledge tracing or curriculum-coverage tracking, and it has no "
-       "relevance threshold, so an off-topic question can still receive an extracted answer.")
+GAP = (GAP_BATCH + " Version 2 of this project addresses that gap with a working platform: the timetable and syllabus are parsed into a semester, "
+       f"subjects, units and topics ({F.SYL['unit_titles_correct']} of {F.SYL['units_gold']} units and an item F1 of {F.SYL['items_micro']['f1']:.3f} on eight "
+       f"hand-labelled syllabi; {F.TT['correct']} of {F.TT['gold_entries']} slots on six generated timetables); notes are attached to the topic they belong to; "
+       "lessons and tutor answers are retrieved within the current subject and topic and cite the source; progress has five honest states; revision follows "
+       "a configurable spaced schedule; and a daily plan explains each task. It still retrieves with TF-IDF rather than learned embeddings, compresses only "
+       f"extractively, refuses only {F.TUTOR['off_topic_refused']} of {F.TUTOR['off_topic_questions']} off-topic questions, and was measured on the team's "
+       "own fixtures and a public-domain-style notes corpus rather than with students.")
 
 # ---------------------------------------------------------------------------------------------------------------- literature table
 # (Work, Approach, Data, Reported result, Limitation). Only facts read in the PDFs or verified on the web (see refs.py).
@@ -57,7 +93,7 @@ LIT_TABLE = [
     ["Zhang et al. 2026 [1] (base paper)", "Question-type classifier; type-specific retrieval (BM25 + dense + rerank, dense only, sub-question decomposition); unified LLM context compression",
      "HotpotQA, 2WikiMultiHopQA, MuSiQue; 1,000 questions each; gpt-5-mini",
      "EM 0.560 -> 0.611 and Recall@10 0.787 -> 0.880 (HotpotQA, adaptive vs naive); tokens down 38-58% for a 1-2 point EM drop",
-     "Open-domain multi-hop QA only; 27.8 s vs 9.6 s per instance; no student documents or analytics"],
+     "Open-domain multi-hop QA only; 27.8 s vs 9.6 s per instance; no student documents, structure or analytics"],
     ["Li et al. 2024 [2] (TutorLLM)", "Knowledge tracing (MLFBK, BERT-based) predicts the learner state; RAG over a knowledge base scraped from online course material; LLM writes recommendations",
      "Online linear-algebra course; two-week crossover study with 30 undergraduates",
      "10% higher user satisfaction (SUS) and 5% higher quiz scores than a general LLM alone",
@@ -80,9 +116,10 @@ LIT_TABLE = [
      "Not read directly (described in [1])", "Results not quoted here", "No context compression (as noted in [1])"],
     ["Jiang et al. 2023 [10] (LLMLingua)", "Small language model drops low-information tokens to compress the prompt", "Not read directly (described in [1])",
      "Results not quoted here", "Works on top of a fixed retrieval strategy (as noted in [1])"],
-    ["Liu et al. 2024 [12] (Lost in the middle)", "Studies how language models use information placed at different positions of a long context",
-     "Not read directly (described in [1])", "Relevant evidence inside long retrieved contexts can be overlooked (as cited in [1])",
-     "Motivates compression; does not propose a tutoring system"],
+    ["Corbett & Anderson 1994 [17]; Piech et al. 2015 [37]", "Knowledge tracing: Bayesian (BKT) and recurrent-network (DKT) models of skill mastery from answer sequences",
+     "Tutor interaction logs", "Not quoted here", "Need many logged attempts per skill; a single student's semester gives too few"],
+    ["Pimsleur 1967 [32]; Leitner 1972 [33]; Wozniak 1990 [34]", "Spaced repetition: growing review intervals; card boxes; the SM-2 ease-factor schedule",
+     "Language learning; flashcard practice", "Not quoted here (see the review [35])", "Schedule flashcards, not syllabus topics; no link to exams or notes"],
     ["Batch item 5 [22] (ZDM Mathematics Education, 2026)", "Student-built educational resources for the Lean theorem prover with ChatGPT and RAG",
      "Resources made by five university students (from the abstract excerpt found)", "Details not verified", "Authors, pages and results could not be confirmed"],
 ]
@@ -92,8 +129,10 @@ THEMES = {
     "retrieval-augmented generation": [4, 27, 30, 24, 23, 14],
     "retrieval methods": [5, 6, 7, 8, 9],
     "context compression and adaptive retrieval": [1, 10, 11, 12, 15, 25, 26],
-    "RAG in education and tutoring": [2, 3, 19, 20, 21, 22],
-    "learning analytics and knowledge tracing": [2, 17],
+    "RAG in education and tutoring": [2, 3, 19, 20, 21, 22, 36],
+    "learning analytics and knowledge tracing": [2, 17, 37],
+    "spaced repetition and revision scheduling": [31, 32, 33, 34, 35, 19],
+    "document understanding and OCR": [38],
     "benchmarks and tools": [13, 28, 29, 16, 18],
 }
 

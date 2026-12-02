@@ -1,75 +1,57 @@
-import { ArrowRight, BrainCircuit, ClipboardCheck, FileSearch, Route, UploadCloud } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  CalendarDays,
+  CalendarRange,
+  FileText,
+  GraduationCap,
+  ListTree,
+  MessageSquareText,
+  RotateCcw,
+} from "lucide-react";
 import { Link } from "react-router";
 
 import { Logo } from "@/components/brand/Logo";
-import { ExampleAnswer } from "@/components/landing/ExampleAnswer";
-import { HowItWorks } from "@/components/landing/HowItWorks";
-import { StatsStrip } from "@/components/landing/StatsStrip";
-import { FadeIn, Marquee, Parallax, Reveal, SlideUp, SmoothScroll } from "@/components/motion";
-import { AuroraBackground } from "@/components/reactbits/AuroraBackground";
 import { ThemeToggle } from "@/components/ui/AppShell";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { useAuth } from "@/lib/auth";
 
-const FEATURES = [
-  {
-    icon: UploadCloud,
-    title: "Document analysis",
-    text: "PDF, DOCX and TXT are read, cleaned and split into passages. Subject, unit and chapter lines plus TF-IDF keywords become the topics of your knowledge repository.",
-  },
-  {
-    icon: FileSearch,
-    title: "Answers from your notes",
-    text: "Ask a question and the best-matching passages of your own documents are retrieved. Turn on a Claude key for written answers, or stay fully offline.",
-  },
-  {
-    icon: ClipboardCheck,
-    title: "Auto-generated quizzes",
-    text: "Key terms are blanked out of sentences in your document to make multiple-choice questions, so you practise exactly what you uploaded.",
-  },
-  {
-    icon: Route,
-    title: "Adaptive roadmap",
-    text: "Quiz accuracy is tracked per topic. The weakest topics rise to the top as High priority, so you know what to revise next.",
-  },
+const FLOW = [
+  { icon: CalendarDays, title: "Timetable & semester", text: "Upload your college timetable. Subjects, days, timings and labs are read into a structured weekly schedule you can correct." },
+  { icon: ListTree, title: "Syllabus → units → topics", text: "Upload each subject's syllabus and get an editable Unit → Topic → Subtopic outline. Reorder, rename and add anything that was missed." },
+  { icon: FileText, title: "Notes in the right place", text: "Attach notes, scans and photos to a subject, unit or topic. Text is extracted (with OCR for scans) and indexed per topic." },
+  { icon: GraduationCap, title: "Learn topic by topic", text: "Each topic has its own study page: objectives, an explanation built from your notes at the level you choose, and practice." },
+  { icon: MessageSquareText, title: "A tutor that knows where you are", text: "Ask doubts without restating the subject. Answers come from your notes first; anything beyond them is clearly labelled." },
+  { icon: RotateCcw, title: "Revision on a schedule", text: "Topics you understood come back for revision at growing intervals; confusing ones come back sooner. You always see why." },
+  { icon: CalendarRange, title: "A realistic daily plan", text: "Each day ALIP suggests what to study within the time you have, weighing exams, unfinished and confusing topics." },
+  { icon: BarChart3, title: "Honest progress", text: "Progress comes from what you actually did and marked. Opening a topic never counts as mastering it." },
 ];
-
-const TAGS = ["Syllabi", "Lecture notes", "Question banks", "Timetables", "PDF", "DOCX", "TXT", "Data Structures", "DBMS", "Machine Learning"];
 
 export default function Landing() {
   const { user } = useAuth();
   return (
-    <div className="relative">
-      <SmoothScroll />
-      <AuroraBackground />
-
-      <header className="sticky top-0 z-30 px-3 pt-3">
-        <div className="glass mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-2xl px-3 sm:px-4">
-          <Link to="/" aria-label="Adaptive Learning home">
+    <div className="min-h-dvh bg-background">
+      <header className="sticky top-0 z-30 border-b border-border bg-[color-mix(in_srgb,var(--background)_92%,transparent)] backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
+          <Link to="/" aria-label="ALIP home">
             <Logo />
           </Link>
           <nav aria-label="Page sections" className="ml-6 hidden items-center gap-5 text-sm text-muted-foreground md:flex">
-            <a href="#features" className="transition-colors hover:text-foreground">
-              Features
-            </a>
-            <a href="#how-it-works" className="transition-colors hover:text-foreground">
-              How it works
-            </a>
+            <a href="#how" className="hover:text-foreground">How it works</a>
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
             <ThemeToggle />
             {user ? (
-              <Button asChild size="sm">
-                <Link to="/app">Open app</Link>
+              <Button size="sm" asChild>
+                <Link to="/app">Open ALIP</Link>
               </Button>
             ) : (
               <>
-                <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                <Button variant="ghost" size="sm" asChild>
                   <Link to="/login">Sign in</Link>
                 </Button>
-                <Button asChild size="sm">
+                <Button size="sm" asChild>
                   <Link to="/register">Get started</Link>
                 </Button>
               </>
@@ -78,103 +60,82 @@ export default function Landing() {
         </div>
       </header>
 
-      <main className="overflow-x-clip">
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pt-24">
-          <div className="space-y-6">
-            <SlideUp>
-              <Badge tone="violet" className="gap-1.5 px-3 py-1 text-xs">
-                <BrainCircuit /> Adaptive Learning Intelligence Platform
-              </Badge>
-            </SlideUp>
-            <SlideUp delay={0.08}>
-              <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                Study smarter from <span className="text-gradient">your own notes</span>
-              </h1>
-            </SlideUp>
-            <SlideUp delay={0.16}>
-              <p className="max-w-xl text-lg text-muted-foreground">
-                Upload your syllabus and lecture notes, ask questions that are answered from them, practise with auto-generated quizzes and let your results
-                build a revision roadmap.
-              </p>
-            </SlideUp>
-            <SlideUp delay={0.24} className="flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
+      <main>
+        <section className="mx-auto max-w-6xl px-4 pb-14 pt-14 sm:px-6 sm:pt-20">
+          <div className="max-w-2xl space-y-5">
+            <p className="text-sm font-medium text-violet-ink">Adaptive Learning Intelligence Platform for B.Tech students</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              Know what to study today — organised around your own semester.
+            </h1>
+            <p className="text-base text-muted-foreground">
+              ALIP turns your timetable, syllabus and notes into a structured course for every subject, teaches each topic from your own material,
+              schedules revision and builds a daily plan that fits the time you actually have.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="lg" asChild>
                 <Link to={user ? "/app" : "/register"}>
-                  {user ? "Go to dashboard" : "Start free"} <ArrowRight />
+                  {user ? "Go to today's plan" : "Set up my semester"} <ArrowRight />
                 </Link>
               </Button>
               {!user && (
-                <Button asChild size="lg" variant="secondary">
-                  <Link to="/login">I already have an account</Link>
+                <Button size="lg" variant="secondary" asChild>
+                  <Link to="/login">I have an account</Link>
                 </Button>
               )}
-            </SlideUp>
+            </div>
           </div>
-          <FadeIn delay={0.3}>
-            <Parallax offset={24}>
-              <ExampleAnswer />
-            </Parallax>
-          </FadeIn>
+
+          <ol aria-label="The ALIP workflow" className="mt-10 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-muted-foreground">
+            {["Timetable", "Semester", "Subjects", "Syllabus", "Units & topics", "Notes", "Learning", "Tutor", "Progress", "Revision", "Daily plan"].map((s, i, a) => (
+              <li key={s} className="flex items-center gap-2">
+                <span className="rounded-md border border-border bg-surface px-2 py-1 text-foreground">{s}</span>
+                {i < a.length - 1 && <ArrowRight className="size-3.5" aria-hidden />}
+              </li>
+            ))}
+          </ol>
         </section>
 
-        <div className="pb-16">
-          <Marquee speed={45}>
-            {TAGS.map((t) => (
-              <span key={t} className="glass rounded-full px-4 py-1.5 text-sm text-muted-foreground">
-                {t}
-              </span>
-            ))}
-          </Marquee>
-        </div>
-
-        <section id="features" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6">
-          <div className="mb-10 max-w-xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-ink">What you get</p>
-            <h2 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              One place for your notes, questions, quizzes and plan
-            </h2>
+        <section id="how" className="border-t border-border bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <h2 className="text-xl font-semibold">How it works</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">One workflow from the first day of the semester to the last exam.</p>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {FLOW.map(({ icon: Icon, title, text }) => (
+                <div key={title} className="space-y-2">
+                  <span className="grid size-9 place-items-center rounded-lg bg-primary-soft text-violet-ink">
+                    <Icon className="size-4" />
+                  </span>
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="text-sm text-muted-foreground">{text}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <Reveal className="grid gap-4 sm:grid-cols-2">
-            {FEATURES.map(({ icon: Icon, title, text }) => (
-              <Card key={title} data-reveal interactive className="space-y-3 p-6">
-                <span className="grid size-11 place-items-center rounded-2xl bg-grad-primary text-white shadow-[0_10px_26px_-10px_rgba(124,92,255,0.9)]">
-                  <Icon className="size-5" />
-                </span>
-                <h3 className="font-display text-lg font-semibold">{title}</h3>
-                <p className="text-muted-foreground">{text}</p>
-              </Card>
-            ))}
-          </Reveal>
         </section>
 
-        <HowItWorks />
-
-        <div className="py-16">
-          <StatsStrip />
-        </div>
-
-        <section className="mx-auto max-w-4xl px-4 pb-24 sm:px-6">
-          <Reveal>
-            <div className="glass-strong relative overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12">
-              <div aria-hidden className="absolute -inset-10 bg-grad-primary opacity-15 blur-3xl" />
-              <div className="relative space-y-5">
-                <h2 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                  Upload your first document and see what to revise
-                </h2>
-                <p className="mx-auto max-w-lg text-muted-foreground">The sample notes in the project let you try every feature in a couple of minutes.</p>
-                <Button asChild size="lg">
-                  <Link to={user ? "/app/upload" : "/register"}>
-                    {user ? "Upload material" : "Create your account"} <ArrowRight />
-                  </Link>
-                </Button>
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <BookOpen className="mt-0.5 size-5 shrink-0 text-violet-ink" />
+              <div>
+                <h2 className="font-semibold">Your notes stay the source of truth</h2>
+                <p className="text-sm text-muted-foreground">
+                  Explanations, flashcards and answers are grounded in what you upload, and each one shows where it came from.
+                </p>
               </div>
             </div>
-          </Reveal>
+            <Button asChild>
+              <Link to={user ? "/app" : "/register"}>{user ? "Open ALIP" : "Create a free account"}</Link>
+            </Button>
+          </div>
         </section>
       </main>
 
-      <footer className="border-t border-[var(--glass-border)] px-4 py-8 text-center text-sm text-muted-foreground">
-        Adaptive Learning Intelligence Platform &mdash; B.Tech final year project
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:px-6">
+          <span>ALIP — Adaptive Learning Intelligence Platform</span>
+          <span>B.Tech final-year project</span>
+        </div>
       </footer>
     </div>
   );

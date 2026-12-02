@@ -12,8 +12,14 @@ export function formatMs(ms: number | null | undefined) {
 
 export function formatDate(value: string | Date | null | undefined, withTime = false) {
   if (!value) return "-";
-  // API timestamps are UTC without a zone suffix.
-  const date = typeof value === "string" ? new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`) : value;
+  // Date-only values (YYYY-MM-DD) are calendar dates: read them in local time. Timestamps are UTC without a zone suffix.
+  let date: Date;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split("-").map(Number);
+    date = new Date(y, m - 1, d);
+  } else {
+    date = typeof value === "string" ? new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`) : value;
+  }
   return date.toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
